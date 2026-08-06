@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400&family=Lato:wght@300;400;700&family=Bodoni+Moda:ital,opsz,wght@0,6..96,400;0,6..96,700;1,6..96,400&family=Archivo:wght@400;500;600;700&family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;1,6..72,300&family=Outfit:wght@300;400;500;600&family=Noto+Naskh+Arabic:wght@400;600&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; background: #ddd8ce; }
+  a { color: inherit; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+</style>
+</helmet>
+
+<section style="padding: 64px 64px 96px; font-family: 'Archivo', sans-serif;">
+  <div style="display: flex; align-items: baseline; gap: 16px; margin-bottom: 8px;">
+    <div style="font-size: 13px; letter-spacing: 0.22em; text-transform: uppercase; color: #6b6355;">Turn 1</div>
+    <div style="height: 1px; flex: 1; background: #bdb5a6;"></div>
+  </div>
+  <h1 style="font-family: 'Bodoni Moda', serif; font-size: 34px; font-weight: 400; margin: 0 0 6px; color: #2a2419;">Shaymaa's Sourdough — three homepage directions</h1>
+  <p style="margin: 0 0 48px; font-size: 15px; color: #6b6355; max-width: 760px; line-height: 1.6;">Same content in all three: hero, the full loaf range with EN/AR names and EGP prices, mini-loaf tasting note, order strip. Reference ids <a href="#1a">1a</a> / <a href="#1b">1b</a> / <a href="#1c">1c</a> in chat.</p>
+
+  <div style="display: flex; flex-wrap: wrap; align-items: flex-start; gap: 72px;">
+
+    <div id="1a" style="flex: 0 0 1180px; width: 1180px;">
+      <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 14px;">
+        <span style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #2a2419; color: #f4efe4; font-size: 13px; font-weight: 600;">1a</span>
+        <span style="font-family: 'Cormorant Garamond', serif; font-size: 24px; color: #2a2419;">Heirloom</span>
+        <span style="font-size: 13px; color: #6b6355;">— faithful to the price list: parchment, gold rules, engraved serif, bilingual side-by-side</span>
+      </div>
+
+      <div style="background: #fbf6ea; box-shadow: 0 40px 80px -40px rgba(42,36,25,0.45); overflow: hidden; color: #3a2e1c;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 48px; border-bottom: 1px solid #e0d3b4; font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase; color: #7a6a4c;">
+          <div style="display: flex; gap: 32px;"><span>Home</span><span>Price List</span><span>Our Bread</span><span>Custom Orders</span></div>
+          <div style="display: flex; gap: 24px; align-items: center;"><span>ar / en</span><span style="border: 1px solid #b99a52; padding: 8px 18px; color: #6b5426; letter-spacing: 0.16em;">Place an Order</span></div>
+        </div>
+
+        <div style="padding: 64px 48px 56px; text-align: center; background: radial-gradient(120% 90% at 50% 0%, #fffdf6 0%, #f6eeda 70%, #f2e7ce 100%); border-bottom: 1px solid #e6dabb;">
+          <div style="font-family: 'Lato', sans-serif; font-size: 11px; letter-spacing: 0.42em; text-transform: uppercase; color: #a08a55; margin-bottom: 20px;">Naturally fermented · Handmade · No commercial yeast</div>
+          <div style="font-family: 'Cormorant Garamond', serif; font-size: 92px; line-height: 0.95; font-weight: 600; letter-spacing: -0.01em;">Shaymaa's</div>
+          <div style="font-family: 'Lato', sans-serif; font-size: 20px; letter-spacing: 0.5em; text-transform: uppercase; color: #6b5426; margin-top: 10px;">Sourdough</div>
+          <div style="display: flex; align-items: center; justify-content: center; gap: 18px; margin: 26px 0 0;">
+            <span style="height: 1px; width: 90px; background: linear-gradient(90deg, rgba(185,154,82,0), #b99a52);"></span>
+            <span style="font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 26px; color: #6b5426;">Naturally Better</span>
+            <span style="height: 1px; width: 90px; background: linear-gradient(90deg, #b99a52, rgba(185,154,82,0));"></span>
+          </div>
+          <p style="max-width: 620px; margin: 26px auto 0; font-family: 'Lato', sans-serif; font-weight: 300; font-size: 17px; line-height: 1.75; color: #5d4f36;">Fermented slowly for 24–48 hours, shaped by hand, baked to order in small batches. Six flavours, two sizes, sliced upon request.</p>
+          <div style="font-family: 'Noto Naskh Arabic', serif; font-size: 17px; color: #7a6a4c; margin-top: 14px; direction: rtl;">مخمّر طبيعياً لمدة ٢٤–٤٨ ساعة · يدوي الصنع · بدون خميرة فورية</div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1px; background: #e6dabb;">
+          <div style="background: #fbf6ea; padding: 0;">
+            <div style="height: 260px; background: repeating-linear-gradient(45deg, #efe4c9 0 12px, #f6eeda 12px 24px); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 16px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #9c8a63;">photo — crumb shot, sliced loaf</span></div>
+          </div>
+          <div style="background: #fbf6ea;">
+            <div style="height: 260px; background: repeating-linear-gradient(45deg, #efe4c9 0 12px, #f6eeda 12px 24px); display: flex; align-items: flex-end; justify-content: center; padding-bottom: 16px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #9c8a63;">photo — hands shaping dough</span></div>
+          </div>
+          <div style="background: #fbf6ea;">
+            <div style="height: 260px; background-image: url('uploads/photos-1785789907992-4sk8.jpeg'); background-size: cover; background-position: center;"></div>
+          </div>
+        </div>
+
+        <div style="padding: 64px 48px;">
+          <div style="text-align: center; margin-bottom: 8px;">
+            <div style="display: inline-block; background: #3a2e1c; color: #f6eeda; font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.32em; text-transform: uppercase; padding: 9px 30px;">Large Loaves</div>
+            <div style="font-family: 'Lato', sans-serif; font-size: 13px; color: #9c8a63; margin-top: 10px; letter-spacing: 0.06em;">800 – 1000 g</div>
+          </div>
+          <div style="border: 1px solid #e0d3b4; margin-top: 26px;">
+            <div style="display: grid; grid-template-columns: 1fr 160px 1fr; align-items: center; padding: 16px 28px; border-bottom: 1px solid #efe4c9; font-family: 'Lato', sans-serif; font-size: 11px; letter-spacing: 0.24em; text-transform: uppercase; color: #a08a55;">
+              <div>English</div><div style="text-align: center;">Price (EGP)</div><div style="text-align: right; font-family: 'Noto Naskh Arabic', serif; letter-spacing: 0; font-size: 14px; text-transform: none;">العربية</div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 160px 1fr; align-items: center; padding: 18px 28px; border-bottom: 1px dotted #e0d3b4;">
+              <div style="font-family: 'Cormorant Garamond', serif; font-size: 25px;">Classic Sourdough</div>
+              <div style="text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 30px; color: #6b5426;">180 <span style="font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.14em;">EGP</span></div>
+              <div style="text-align: right; direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #5d4f36;">ساوردو سادة</div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 160px 1fr; align-items: center; padding: 18px 28px; border-bottom: 1px dotted #e0d3b4;">
+              <div style="font-family: 'Cormorant Garamond', serif; font-size: 25px;">Whole Wheat Sourdough</div>
+              <div style="text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 30px; color: #6b5426;">200 <span style="font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.14em;">EGP</span></div>
+              <div style="text-align: right; direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #5d4f36;">ساوردو قمح كامل</div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 160px 1fr; align-items: center; padding: 18px 28px; border-bottom: 1px dotted #e0d3b4;">
+              <div style="font-family: 'Cormorant Garamond', serif; font-size: 25px;">Cheese Sourdough</div>
+              <div style="text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 30px; color: #6b5426;">260 <span style="font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.14em;">EGP</span></div>
+              <div style="text-align: right; direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #5d4f36;">ساوردو جبن</div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 160px 1fr; align-items: center; padding: 18px 28px; border-bottom: 1px dotted #e0d3b4;">
+              <div style="font-family: 'Cormorant Garamond', serif; font-size: 25px;">Olive Sourdough</div>
+              <div style="text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 30px; color: #6b5426;">260 <span style="font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.14em;">EGP</span></div>
+              <div style="text-align: right; direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #5d4f36;">ساوردو زيتون</div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 160px 1fr; align-items: center; padding: 18px 28px; border-bottom: 1px dotted #e0d3b4;">
+              <div style="font-family: 'Cormorant Garamond', serif; font-size: 25px;">Sun-dried Tomato &amp; Cheese Sourdough</div>
+              <div style="text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 30px; color: #6b5426;">300 <span style="font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.14em;">EGP</span></div>
+              <div style="text-align: right; direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #5d4f36;">ساوردو طماطم مجففة وجبن</div>
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 160px 1fr; align-items: center; padding: 18px 28px;">
+              <div style="font-family: 'Cormorant Garamond', serif; font-size: 25px;">Double Chocolate Sourdough</div>
+              <div style="text-align: center; font-family: 'Cormorant Garamond', serif; font-size: 30px; color: #6b5426;">300 <span style="font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.14em;">EGP</span></div>
+              <div style="text-align: right; direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #5d4f36;">ساوردو شوكولاتة دوبل</div>
+            </div>
+          </div>
+
+          <div style="text-align: center; margin: 48px 0 8px;">
+            <div style="display: inline-block; background: #3a2e1c; color: #f6eeda; font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.32em; text-transform: uppercase; padding: 9px 30px;">Mini Loaves</div>
+            <div style="font-family: 'Lato', sans-serif; font-size: 13px; color: #9c8a63; margin-top: 10px; letter-spacing: 0.06em;">400 – 500 g</div>
+          </div>
+          <div style="border: 1px solid #e0d3b4; margin-top: 26px; display: grid; grid-template-columns: 1fr 1fr;">
+            <div style="display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; padding: 15px 28px; border-bottom: 1px dotted #e0d3b4; border-right: 1px dotted #e0d3b4;"><span style="font-family: 'Cormorant Garamond', serif; font-size: 22px;">Mini Classic</span><span style="font-family: 'Cormorant Garamond', serif; font-size: 24px; color: #6b5426;">120</span></div>
+            <div style="display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; padding: 15px 28px; border-bottom: 1px dotted #e0d3b4;"><span style="font-family: 'Cormorant Garamond', serif; font-size: 22px;">Mini Olive</span><span style="font-family: 'Cormorant Garamond', serif; font-size: 24px; color: #6b5426;">160</span></div>
+            <div style="display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; padding: 15px 28px; border-bottom: 1px dotted #e0d3b4; border-right: 1px dotted #e0d3b4;"><span style="font-family: 'Cormorant Garamond', serif; font-size: 22px;">Mini Whole Wheat</span><span style="font-family: 'Cormorant Garamond', serif; font-size: 24px; color: #6b5426;">140</span></div>
+            <div style="display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; padding: 15px 28px; border-bottom: 1px dotted #e0d3b4;"><span style="font-family: 'Cormorant Garamond', serif; font-size: 22px;">Mini Sun-dried Tomato &amp; Cheese</span><span style="font-family: 'Cormorant Garamond', serif; font-size: 24px; color: #6b5426;">180</span></div>
+            <div style="display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; padding: 15px 28px; border-right: 1px dotted #e0d3b4;"><span style="font-family: 'Cormorant Garamond', serif; font-size: 22px;">Mini Cheese</span><span style="font-family: 'Cormorant Garamond', serif; font-size: 24px; color: #6b5426;">160</span></div>
+            <div style="display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 16px; padding: 15px 28px;"><span style="font-family: 'Cormorant Garamond', serif; font-size: 22px;">Mini Double Chocolate</span><span style="font-family: 'Cormorant Garamond', serif; font-size: 24px; color: #6b5426;">180</span></div>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; background: #f4ead2; border-top: 1px solid #e0d3b4; border-bottom: 1px solid #e0d3b4;">
+          <div style="padding: 40px 48px; border-right: 1px solid #e0d3b4;">
+            <div style="font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.28em; text-transform: uppercase; color: #a08a55; margin-bottom: 14px;">Perfect for first-time tasting</div>
+            <p style="margin: 0; font-family: 'Cormorant Garamond', serif; font-size: 23px; line-height: 1.5; color: #4b3d26;">Not sure which flavour to choose? Try our Mini Loaf — the perfect size to experience the taste before ordering a full loaf.</p>
+          </div>
+          <div style="padding: 40px 48px; direction: rtl;">
+            <div style="font-family: 'Noto Naskh Arabic', serif; font-size: 20px; font-weight: 600; color: #6b5426; margin-bottom: 14px;">مثالي للتجربة الأولى</div>
+            <p style="margin: 0; font-family: 'Noto Naskh Arabic', serif; font-size: 18px; line-height: 1.9; color: #4b3d26;">مش متأكد أي نكهة تناسبك؟ جرّب الميني لوف، الحجم المثالي لتجربة الطعم قبل طلب الرغيف الكبير.</p>
+          </div>
+        </div>
+
+        <div style="padding: 46px 48px; display: flex; align-items: center; justify-content: space-between; background: #fbf6ea;">
+          <div>
+            <div style="font-family: 'Cormorant Garamond', serif; font-size: 30px; color: #3a2e1c;">Sliced upon request · Custom orders welcome</div>
+            <div style="font-family: 'Lato', sans-serif; font-size: 13px; color: #8a7a5c; margin-top: 8px; letter-spacing: 0.08em;">Baked to order — please allow 48 hours.</div>
+          </div>
+          <div style="display: flex; gap: 14px; font-family: 'Lato', sans-serif; font-size: 12px; letter-spacing: 0.18em; text-transform: uppercase;">
+            <span style="background: #3a2e1c; color: #f6eeda; padding: 16px 30px;">Open the order form</span>
+            <span style="border: 1px solid #b99a52; color: #6b5426; padding: 16px 30px;">@shaymaas.sourdough</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="1b" style="flex: 0 0 1180px; width: 1180px;">
+      <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 14px;">
+        <span style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #2a2419; color: #f4efe4; font-size: 13px; font-weight: 600;">1b</span>
+        <span style="font-family: 'Bodoni Moda', serif; font-size: 24px; color: #2a2419;">Bakehouse Editorial</span>
+        <span style="font-size: 13px; color: #6b6355;">— dark, magazine-scale type, full-bleed photography, prices as huge numerals</span>
+      </div>
+
+      <div style="background: #17140f; color: #ece5d6; box-shadow: 0 40px 80px -40px rgba(23,20,15,0.6); overflow: hidden; font-family: 'Archivo', sans-serif;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 22px 44px; border-bottom: 1px solid #302a20; font-size: 11px; letter-spacing: 0.26em; text-transform: uppercase; color: #9b9080;">
+          <span style="font-family: 'Bodoni Moda', serif; font-size: 19px; letter-spacing: 0.16em; text-transform: none; color: #ece5d6;">SHAYMAA'S</span>
+          <div style="display: flex; gap: 30px;"><span>The Bread</span><span>Prices</span><span>Method</span><span>AR</span></div>
+        </div>
+
+        <div style="position: relative; display: grid; grid-template-columns: 1.15fr 1fr; min-height: 620px;">
+          <div style="padding: 84px 44px 60px; display: flex; flex-direction: column; justify-content: space-between;">
+            <div>
+              <div style="font-size: 11px; letter-spacing: 0.34em; text-transform: uppercase; color: #c39b4e;">Est. Cairo · No commercial yeast</div>
+              <h2 style="font-family: 'Bodoni Moda', serif; font-weight: 400; font-size: 108px; line-height: 0.92; margin: 26px 0 0; letter-spacing: -0.02em;">Bread that<br><span style="font-style: italic; color: #c39b4e;">takes</span> its time.</h2>
+              <p style="max-width: 460px; font-size: 16px; line-height: 1.8; color: #a9a091; margin: 30px 0 0;">24 to 48 hours of natural fermentation. Handmade, small-batch, six flavours in two sizes — sliced upon request.</p>
+            </div>
+            <div style="display: flex; align-items: center; gap: 28px; margin-top: 48px;">
+              <span style="background: #c39b4e; color: #17140f; padding: 18px 34px; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; font-weight: 600;">Order this week's bake</span>
+              <span style="font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase; color: #9b9080; border-bottom: 1px solid #4a4234; padding-bottom: 5px;">See full price list</span>
+            </div>
+          </div>
+          <div style="background-image: linear-gradient(90deg, rgba(23,20,15,0.85) 0%, rgba(23,20,15,0) 45%), url('uploads/photos-1785789907992-4sk8.jpeg'); background-size: auto, cover; background-position: center, center;"></div>
+        </div>
+
+        <div style="display: flex; gap: 56px; padding: 20px 44px; border-top: 1px solid #302a20; border-bottom: 1px solid #302a20; font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase; color: #7d7465;">
+          <span>24–48h ferment</span><span>Handmade daily</span><span>Sliced on request</span><span>Custom orders</span><span style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; letter-spacing: 0; font-size: 14px; text-transform: none;">مخمّر طبيعياً · يدوي الصنع</span>
+        </div>
+
+        <div style="padding: 76px 44px 40px; display: flex; align-items: flex-end; justify-content: space-between;">
+          <h3 style="font-family: 'Bodoni Moda', serif; font-weight: 400; font-size: 52px; margin: 0;">The Large Loaves</h3>
+          <div style="font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase; color: #7d7465;">800–1000 g · EGP</div>
+        </div>
+
+        <div style="padding: 0 44px 20px;">
+          <div style="display: grid; grid-template-columns: 88px 1fr 220px 150px; align-items: center; gap: 24px; padding: 26px 0; border-top: 1px solid #302a20;">
+            <div style="height: 64px; background: repeating-linear-gradient(135deg, #221e17 0 8px, #2c271e 8px 16px);"></div>
+            <div><div style="font-family: 'Bodoni Moda', serif; font-size: 30px;">Classic Sourdough</div><div style="font-size: 12px; color: #7d7465; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 6px;">Flour · water · salt · starter</div></div>
+            <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #a9a091;">ساوردو سادة</div>
+            <div style="text-align: right; font-family: 'Bodoni Moda', serif; font-size: 42px; color: #c39b4e;">180</div>
+          </div>
+          <div style="display: grid; grid-template-columns: 88px 1fr 220px 150px; align-items: center; gap: 24px; padding: 26px 0; border-top: 1px solid #302a20;">
+            <div style="height: 64px; background: repeating-linear-gradient(135deg, #221e17 0 8px, #2c271e 8px 16px);"></div>
+            <div><div style="font-family: 'Bodoni Moda', serif; font-size: 30px;">Whole Wheat Sourdough</div><div style="font-size: 12px; color: #7d7465; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 6px;">Stone-milled whole grain</div></div>
+            <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #a9a091;">ساوردو قمح كامل</div>
+            <div style="text-align: right; font-family: 'Bodoni Moda', serif; font-size: 42px; color: #c39b4e;">200</div>
+          </div>
+          <div style="display: grid; grid-template-columns: 88px 1fr 220px 150px; align-items: center; gap: 24px; padding: 26px 0; border-top: 1px solid #302a20;">
+            <div style="height: 64px; background: repeating-linear-gradient(135deg, #221e17 0 8px, #2c271e 8px 16px);"></div>
+            <div><div style="font-family: 'Bodoni Moda', serif; font-size: 30px;">Cheese Sourdough</div><div style="font-size: 12px; color: #7d7465; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 6px;">Aged cheese, folded through</div></div>
+            <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #a9a091;">ساوردو جبن</div>
+            <div style="text-align: right; font-family: 'Bodoni Moda', serif; font-size: 42px; color: #c39b4e;">260</div>
+          </div>
+          <div style="display: grid; grid-template-columns: 88px 1fr 220px 150px; align-items: center; gap: 24px; padding: 26px 0; border-top: 1px solid #302a20;">
+            <div style="height: 64px; background: repeating-linear-gradient(135deg, #221e17 0 8px, #2c271e 8px 16px);"></div>
+            <div><div style="font-family: 'Bodoni Moda', serif; font-size: 30px;">Olive Sourdough</div><div style="font-size: 12px; color: #7d7465; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 6px;">Whole green olives</div></div>
+            <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #a9a091;">ساوردو زيتون</div>
+            <div style="text-align: right; font-family: 'Bodoni Moda', serif; font-size: 42px; color: #c39b4e;">260</div>
+          </div>
+          <div style="display: grid; grid-template-columns: 88px 1fr 220px 150px; align-items: center; gap: 24px; padding: 26px 0; border-top: 1px solid #302a20;">
+            <div style="height: 64px; background: repeating-linear-gradient(135deg, #221e17 0 8px, #2c271e 8px 16px);"></div>
+            <div><div style="font-family: 'Bodoni Moda', serif; font-size: 30px;">Sun-dried Tomato &amp; Cheese</div><div style="font-size: 12px; color: #7d7465; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 6px;">Our most requested</div></div>
+            <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #a9a091;">ساوردو طماطم مجففة وجبن</div>
+            <div style="text-align: right; font-family: 'Bodoni Moda', serif; font-size: 42px; color: #c39b4e;">300</div>
+          </div>
+          <div style="display: grid; grid-template-columns: 88px 1fr 220px 150px; align-items: center; gap: 24px; padding: 26px 0; border-top: 1px solid #302a20; border-bottom: 1px solid #302a20;">
+            <div style="height: 64px; background: repeating-linear-gradient(135deg, #221e17 0 8px, #2c271e 8px 16px);"></div>
+            <div><div style="font-family: 'Bodoni Moda', serif; font-size: 30px;">Double Chocolate Sourdough</div><div style="font-size: 12px; color: #7d7465; letter-spacing: 0.14em; text-transform: uppercase; margin-top: 6px;">Dark chocolate, twice over</div></div>
+            <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 19px; color: #a9a091;">ساوردو شوكولاتة دوبل</div>
+            <div style="text-align: right; font-family: 'Bodoni Moda', serif; font-size: 42px; color: #c39b4e;">300</div>
+          </div>
+        </div>
+
+        <div style="margin: 56px 44px 0; background: #ece5d6; color: #17140f; display: grid; grid-template-columns: 1fr 1.1fr;">
+          <div style="height: 100%; min-height: 300px; background: repeating-linear-gradient(135deg, #ddd4c0 0 12px, #e6ddca 12px 24px); display: flex; align-items: center; justify-content: center;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #8a8172;">photo — mini loaves, three in a row</span></div>
+          <div style="padding: 54px 48px;">
+            <div style="font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: #8a7443;">Start here</div>
+            <h4 style="font-family: 'Bodoni Moda', serif; font-weight: 400; font-size: 44px; line-height: 1.1; margin: 18px 0 16px;">Six mini loaves,<br>120–180 EGP.</h4>
+            <p style="margin: 0 0 18px; font-size: 16px; line-height: 1.75; color: #4a4234; max-width: 440px;">400–500 g. The right way to taste a flavour before committing to a full loaf.</p>
+            <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 17px; line-height: 1.9; color: #4a4234; max-width: 440px;">جرّب الميني لوف، الحجم المثالي لتجربة الطعم قبل طلب الرغيف الكبير.</div>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-top: 26px; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase;">
+              <span style="border: 1px solid #c9bfa8; padding: 10px 16px;">Classic 120</span>
+              <span style="border: 1px solid #c9bfa8; padding: 10px 16px;">Whole wheat 140</span>
+              <span style="border: 1px solid #c9bfa8; padding: 10px 16px;">Cheese 160</span>
+              <span style="border: 1px solid #c9bfa8; padding: 10px 16px;">Olive 160</span>
+              <span style="border: 1px solid #c9bfa8; padding: 10px 16px;">Tomato &amp; cheese 180</span>
+              <span style="border: 1px solid #c9bfa8; padding: 10px 16px;">Double chocolate 180</span>
+            </div>
+          </div>
+        </div>
+
+        <div style="padding: 64px 44px; display: flex; align-items: center; justify-content: space-between;">
+          <div style="font-family: 'Bodoni Moda', serif; font-size: 34px;">Order for this week's bake.</div>
+          <div style="display: flex; gap: 14px; font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;">
+            <span style="background: #c39b4e; color: #17140f; padding: 17px 32px; font-weight: 600;">Order form</span>
+            <span style="border: 1px solid #4a4234; color: #a9a091; padding: 17px 32px;">@shaymaas.sourdough</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div id="1c" style="flex: 0 0 1180px; width: 1180px;">
+      <div style="display: flex; align-items: center; gap: 14px; margin-bottom: 14px;">
+        <span style="display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; border-radius: 50%; background: #2a2419; color: #f4efe4; font-size: 13px; font-weight: 600;">1c</span>
+        <span style="font-family: 'Newsreader', serif; font-size: 24px; color: #2a2419;">Warm Shop</span>
+        <span style="font-size: 13px; color: #6b6355;">— soft and modern, photo-first cards, quantity steppers and a sticky order bar</span>
+      </div>
+
+      <div style="background: #fffdfa; box-shadow: 0 40px 80px -40px rgba(42,36,25,0.4); overflow: hidden; font-family: 'Outfit', sans-serif; color: #33291f;">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 20px 44px; background: #fff8ee;">
+          <span style="font-family: 'Newsreader', serif; font-size: 24px;">Shaymaa's <span style="color: #b4643c;">Sourdough</span></span>
+          <div style="display: flex; gap: 28px; align-items: center; font-size: 15px; color: #6d6055;"><span>Bread</span><span>How to keep it</span><span>About</span><span>AR</span><span style="background: #b4643c; color: #fff; border-radius: 999px; padding: 11px 22px; font-weight: 500;">Basket · 2</span></div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: 1fr 1fr; align-items: center; gap: 48px; padding: 60px 44px 56px; background: linear-gradient(180deg, #fff8ee 0%, #fffdfa 100%);">
+          <div>
+            <div style="display: inline-flex; align-items: center; gap: 8px; background: #f1e3d0; color: #8a5330; border-radius: 999px; padding: 8px 16px; font-size: 13px; font-weight: 500;">Baked Fridays &amp; Sundays · order 48h ahead</div>
+            <h2 style="font-family: 'Newsreader', serif; font-weight: 400; font-size: 66px; line-height: 1.05; margin: 22px 0 18px; letter-spacing: -0.015em;">Warm sourdough,<br>naturally better.</h2>
+            <p style="margin: 0 0 12px; font-size: 18px; line-height: 1.7; color: #6d6055; max-width: 440px;">Slow-fermented 24–48 hours, handmade in small batches, no commercial yeast. Choose a size, pick your flavours, and we'll bake to order.</p>
+            <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 16px; color: #8a7d70; max-width: 440px; line-height: 1.9;">مخمّر طبيعياً لمدة ٢٤–٤٨ ساعة · يدوي الصنع · بدون خميرة فورية</div>
+            <div style="display: flex; gap: 12px; margin-top: 28px;">
+              <span style="background: #33291f; color: #fffdfa; border-radius: 999px; padding: 16px 30px; font-size: 15px; font-weight: 500;">Start an order</span>
+              <span style="border: 1px solid #ddcdb8; border-radius: 999px; padding: 16px 30px; font-size: 15px; color: #6d6055;">See the price list</span>
+            </div>
+          </div>
+          <div style="border-radius: 28px; overflow: hidden; height: 420px; background: repeating-linear-gradient(120deg, #f2e6d6 0 14px, #f9f0e3 14px 28px); display: flex; align-items: center; justify-content: center;">
+            <span style="font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #a3917c;">photo — hero loaf, warm daylight</span>
+          </div>
+        </div>
+
+        <div style="padding: 8px 44px 0; display: flex; align-items: center; justify-content: space-between;">
+          <h3 style="font-family: 'Newsreader', serif; font-weight: 400; font-size: 38px; margin: 0;">Large loaves</h3>
+          <div style="display: flex; gap: 8px; font-size: 14px;">
+            <span style="background: #33291f; color: #fffdfa; border-radius: 999px; padding: 9px 18px;">Large · 800–1000 g</span>
+            <span style="border: 1px solid #e3d5c2; color: #6d6055; border-radius: 999px; padding: 9px 18px;">Mini · 400–500 g</span>
+          </div>
+        </div>
+
+        <div style="padding: 26px 44px 8px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px;">
+          <div style="border: 1px solid #f0e5d7; border-radius: 24px; overflow: hidden; background: #fff;">
+            <div style="height: 190px; background: repeating-linear-gradient(120deg, #f2e6d6 0 12px, #f9f0e3 12px 24px); display: flex; align-items: flex-end; padding: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #a3917c;">photo — classic</span></div>
+            <div style="padding: 20px;">
+              <div style="font-family: 'Newsreader', serif; font-size: 24px;">Classic Sourdough</div>
+              <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 15px; color: #9a8b7c; margin-top: 4px;">ساوردو سادة</div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 18px;">
+                <span style="font-size: 20px; font-weight: 500;">180 <span style="font-size: 13px; color: #9a8b7c;">EGP</span></span>
+                <span style="display: inline-flex; align-items: center; gap: 14px; border: 1px solid #e3d5c2; border-radius: 999px; padding: 7px 14px; font-size: 15px; color: #6d6055;">−<b style="font-weight: 500; color: #33291f;">1</b>+</span>
+              </div>
+            </div>
+          </div>
+          <div style="border: 1px solid #f0e5d7; border-radius: 24px; overflow: hidden; background: #fff;">
+            <div style="height: 190px; background: repeating-linear-gradient(120deg, #f2e6d6 0 12px, #f9f0e3 12px 24px); display: flex; align-items: flex-end; padding: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #a3917c;">photo — whole wheat</span></div>
+            <div style="padding: 20px;">
+              <div style="font-family: 'Newsreader', serif; font-size: 24px;">Whole Wheat</div>
+              <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 15px; color: #9a8b7c; margin-top: 4px;">ساوردو قمح كامل</div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 18px;">
+                <span style="font-size: 20px; font-weight: 500;">200 <span style="font-size: 13px; color: #9a8b7c;">EGP</span></span>
+                <span style="display: inline-flex; align-items: center; gap: 14px; border: 1px solid #e3d5c2; border-radius: 999px; padding: 7px 14px; font-size: 15px; color: #6d6055;">−<b style="font-weight: 500; color: #33291f;">0</b>+</span>
+              </div>
+            </div>
+          </div>
+          <div style="border: 1px solid #f0e5d7; border-radius: 24px; overflow: hidden; background: #fff;">
+            <div style="height: 190px; background: repeating-linear-gradient(120deg, #f2e6d6 0 12px, #f9f0e3 12px 24px); display: flex; align-items: flex-end; padding: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #a3917c;">photo — cheese</span></div>
+            <div style="padding: 20px;">
+              <div style="font-family: 'Newsreader', serif; font-size: 24px;">Cheese Sourdough</div>
+              <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 15px; color: #9a8b7c; margin-top: 4px;">ساوردو جبن</div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 18px;">
+                <span style="font-size: 20px; font-weight: 500;">260 <span style="font-size: 13px; color: #9a8b7c;">EGP</span></span>
+                <span style="display: inline-flex; align-items: center; gap: 14px; border: 1px solid #e3d5c2; border-radius: 999px; padding: 7px 14px; font-size: 15px; color: #6d6055;">−<b style="font-weight: 500; color: #33291f;">0</b>+</span>
+              </div>
+            </div>
+          </div>
+          <div style="border: 1px solid #f0e5d7; border-radius: 24px; overflow: hidden; background: #fff;">
+            <div style="height: 190px; background: repeating-linear-gradient(120deg, #f2e6d6 0 12px, #f9f0e3 12px 24px); display: flex; align-items: flex-end; padding: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #a3917c;">photo — olive</span></div>
+            <div style="padding: 20px;">
+              <div style="font-family: 'Newsreader', serif; font-size: 24px;">Olive Sourdough</div>
+              <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 15px; color: #9a8b7c; margin-top: 4px;">ساوردو زيتون</div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 18px;">
+                <span style="font-size: 20px; font-weight: 500;">260 <span style="font-size: 13px; color: #9a8b7c;">EGP</span></span>
+                <span style="display: inline-flex; align-items: center; gap: 14px; border: 1px solid #e3d5c2; border-radius: 999px; padding: 7px 14px; font-size: 15px; color: #6d6055;">−<b style="font-weight: 500; color: #33291f;">1</b>+</span>
+              </div>
+            </div>
+          </div>
+          <div style="border: 1px solid #f0e5d7; border-radius: 24px; overflow: hidden; background: #fff;">
+            <div style="height: 190px; background: repeating-linear-gradient(120deg, #f2e6d6 0 12px, #f9f0e3 12px 24px); display: flex; align-items: flex-end; padding: 12px;"><span style="font-family: 'IBM Plex Mono', monospace; font-size: 10px; color: #a3917c;">photo — tomato &amp; cheese</span></div>
+            <div style="padding: 20px;">
+              <div style="font-family: 'Newsreader', serif; font-size: 24px;">Sun-dried Tomato &amp; Cheese</div>
+              <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 15px; color: #9a8b7c; margin-top: 4px;">ساوردو طماطم مجففة وجبن</div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 18px;">
+                <span style="font-size: 20px; font-weight: 500;">300 <span style="font-size: 13px; color: #9a8b7c;">EGP</span></span>
+                <span style="display: inline-flex; align-items: center; gap: 14px; border: 1px solid #e3d5c2; border-radius: 999px; padding: 7px 14px; font-size: 15px; color: #6d6055;">−<b style="font-weight: 500; color: #33291f;">0</b>+</span>
+              </div>
+            </div>
+          </div>
+          <div style="border: 1px solid #f0e5d7; border-radius: 24px; overflow: hidden; background: #fff;">
+            <div style="height: 190px; background-image: url('uploads/photos-1785789907992-4sk8.jpeg'); background-size: cover; background-position: center;"></div>
+            <div style="padding: 20px;">
+              <div style="font-family: 'Newsreader', serif; font-size: 24px;">Double Chocolate</div>
+              <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 15px; color: #9a8b7c; margin-top: 4px;">ساوردو شوكولاتة دوبل</div>
+              <div style="display: flex; align-items: center; justify-content: space-between; margin-top: 18px;">
+                <span style="font-size: 20px; font-weight: 500;">300 <span style="font-size: 13px; color: #9a8b7c;">EGP</span></span>
+                <span style="display: inline-flex; align-items: center; gap: 14px; border: 1px solid #e3d5c2; border-radius: 999px; padding: 7px 14px; font-size: 15px; color: #6d6055;">−<b style="font-weight: 500; color: #33291f;">0</b>+</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin: 40px 44px 0; background: #fff8ee; border-radius: 28px; padding: 40px; display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center;">
+          <div>
+            <div style="font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #b4643c; font-weight: 500;">First time tasting?</div>
+            <h4 style="font-family: 'Newsreader', serif; font-weight: 400; font-size: 36px; line-height: 1.15; margin: 14px 0 12px;">Try a mini loaf — 120 to 180 EGP.</h4>
+            <p style="margin: 0 0 10px; font-size: 17px; line-height: 1.7; color: #6d6055;">400–500 g, all six flavours. The perfect size to taste before ordering a full loaf.</p>
+            <div style="direction: rtl; font-family: 'Noto Naskh Arabic', serif; font-size: 16px; line-height: 1.9; color: #8a7d70;">جرّب الميني لوف قبل طلب الرغيف الكبير.</div>
+          </div>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-size: 15px;">
+            <span style="background: #fff; border: 1px solid #f0e5d7; border-radius: 14px; padding: 13px 16px; display: flex; justify-content: space-between;">Classic <b style="font-weight: 500;">120</b></span>
+            <span style="background: #fff; border: 1px solid #f0e5d7; border-radius: 14px; padding: 13px 16px; display: flex; justify-content: space-between;">Whole wheat <b style="font-weight: 500;">140</b></span>
+            <span style="background: #fff; border: 1px solid #f0e5d7; border-radius: 14px; padding: 13px 16px; display: flex; justify-content: space-between;">Cheese <b style="font-weight: 500;">160</b></span>
+            <span style="background: #fff; border: 1px solid #f0e5d7; border-radius: 14px; padding: 13px 16px; display: flex; justify-content: space-between;">Olive <b style="font-weight: 500;">160</b></span>
+            <span style="background: #fff; border: 1px solid #f0e5d7; border-radius: 14px; padding: 13px 16px; display: flex; justify-content: space-between;">Tomato &amp; cheese <b style="font-weight: 500;">180</b></span>
+            <span style="background: #fff; border: 1px solid #f0e5d7; border-radius: 14px; padding: 13px 16px; display: flex; justify-content: space-between;">Double chocolate <b style="font-weight: 500;">180</b></span>
+          </div>
+        </div>
+
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; padding: 40px 44px 24px;">
+          <div style="border-top: 2px solid #33291f; padding-top: 16px;"><div style="font-family: 'Newsreader', serif; font-size: 22px;">Sliced upon request</div><div style="font-size: 15px; color: #6d6055; margin-top: 6px;">Tell us at checkout — whole or sliced, no charge.</div></div>
+          <div style="border-top: 2px solid #33291f; padding-top: 16px;"><div style="font-family: 'Newsreader', serif; font-size: 22px;">Custom orders</div><div style="font-size: 15px; color: #6d6055; margin-top: 6px;">Gatherings, gifts, café supply — message us.</div></div>
+          <div style="border-top: 2px solid #33291f; padding-top: 16px;"><div style="font-family: 'Newsreader', serif; font-size: 22px;">Keeping it fresh</div><div style="font-size: 15px; color: #6d6055; margin-top: 6px;">Store cut-side down; freeze slices up to a month.</div></div>
+        </div>
+
+        <div style="margin: 8px 44px 44px; background: #33291f; color: #fffdfa; border-radius: 22px; padding: 22px 30px; display: flex; align-items: center; justify-content: space-between;">
+          <div style="font-size: 16px;">2 loaves in basket · <b style="font-weight: 500;">440 EGP</b> <span style="color: #b09c8a;">· Friday pickup</span></div>
+          <div style="display: flex; gap: 12px; font-size: 15px;">
+            <span style="border: 1px solid #5b4c3d; border-radius: 999px; padding: 12px 24px; color: #d8cabb;">Choose delivery date</span>
+            <span style="background: #e08a5a; color: #2a2015; border-radius: 999px; padding: 12px 26px; font-weight: 500;">Confirm order</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+</x-dc>
+</body>
+</html>

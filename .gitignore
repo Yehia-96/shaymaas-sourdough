@@ -1,0 +1,22 @@
+node_modules/
+.next/
+out/
+build/
+
+.env
+.env*.local
+
+*.tsbuildinfo
+next-env.d.ts
+
+.DS_Store
+Thumbs.db
+
+# Caddy's TLS certificates, if you ever bind-mount them instead of using the
+# named volume.
+caddy_data/
+caddy_config/
+
+# Client-supplied design references — large binaries, keep out of git if the
+# repo is public. Delete this block if you want them versioned.
+design/*.zip

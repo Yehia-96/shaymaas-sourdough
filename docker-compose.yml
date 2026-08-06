@@ -1,0 +1,53 @@
+# Two containers: the Next.js app, and Caddy in front for TLS.
+#
+# One app replica, deliberately. The login and order rate limiters keep their
+# counters in process memory, so a second replica would silently double every
+# limit. See src/lib/rate-limit.ts before changing this.
+
+services:
+  app:
+    build:
+      context: .
+      args:
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL}
+      secrets:
+        - database_url
+    restart: unless-stopped
+    env_file: .env
+    expose:
+      - "3000"
+    healthcheck:
+      # /robots.txt is statically generated, so this proves the server is
+      # answering without waking the database. Neon's free tier bills compute
+      # by the hour and suspends when idle — polling a database-backed route
+      # every 30s would keep it awake and burn the allowance.
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/robots.txt').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates live here. Losing this volume means re-issuing them, and
+      # Let's Encrypt rate-limits that — keep it.
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - app
+
+secrets:
+  database_url:
+    environment: DATABASE_URL
+
+volumes:
+  caddy_data:
+  caddy_config:

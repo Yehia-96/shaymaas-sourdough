@@ -1,0 +1,241 @@
+/**
+ * Seed data.
+ *
+ * Prices and both name languages are transcribed from the client's printed
+ * price list (design/Price_list.jpeg) and verified against it — that file is
+ * the source of truth, not this one.
+ *
+ * Arabic numeral convention, copied from the design: prices use Western
+ * digits (180), Arabic prose uses Arabic-Indic digits (٢٤–٤٨ ساعة).
+ *
+ * COPY STATUS: only `double-chocolate` has real client copy (lifted from the
+ * prototype's product page). The other five descriptions are written to match
+ * its voice and are marked PLACEHOLDER — get them signed off before launch.
+ */
+import { PrismaClient, LoafSize } from "@prisma/client";
+// Relative rather than the "@/" alias: this runs under tsx, outside Next's
+// module resolution.
+import { hashPassword } from "../src/lib/password";
+
+const prisma = new PrismaClient();
+
+type Seed = {
+  slug: string;
+  nameEn: string;
+  nameAr: string;
+  descriptionEn: string;
+  descriptionAr: string;
+  ingredientsEn: string;
+  ingredientsAr: string;
+  large: number;
+  mini: number;
+  /** [filename, alt] — first entry is primary. */
+  images: [string, string][];
+  copyApproved: boolean;
+};
+
+const PRODUCTS: Seed[] = [
+  {
+    slug: "classic",
+    nameEn: "Classic Sourdough",
+    nameAr: "ساوردو سادة",
+    descriptionEn:
+      "Just flour, water and salt, fermented 24–48 hours. An open crumb, a deep golden crust and the gentle sourness only slow time gives. Our everyday loaf.",
+    descriptionAr:
+      "دقيق وماء وملح فقط، مخمّر من ٢٤ إلى ٤٨ ساعة. قلب مفتوح وقشرة ذهبية وحموضة خفيفة لا يمنحها إلا الوقت. رغيفنا اليومي.",
+    ingredientsEn: "Wheat flour, water, salt, sourdough starter.",
+    ingredientsAr: "دقيق قمح، ماء، ملح، خميرة العجين المخمّر.",
+    large: 180,
+    mini: 120,
+    images: [
+      ["classic.jpg", "A classic sourdough loaf with a deep golden crust"],
+      ["crumb.jpg", "The open crumb of a classic sourdough loaf, sliced"],
+      ["hero-classic.jpg", "A whole classic sourdough loaf on a linen cloth"],
+      ["gallery-1.jpg", "A classic sourdough loaf, freshly baked"],
+    ],
+    copyApproved: false,
+  },
+  {
+    slug: "whole-wheat",
+    nameEn: "Whole Wheat Sourdough",
+    nameAr: "ساوردو قمح كامل",
+    descriptionEn:
+      "Stone-ground whole wheat on a long, slow ferment. Nuttier and denser than the classic, with a darker crust. Good with cheese, better with olive oil.",
+    descriptionAr:
+      "قمح كامل مطحون على الحجر مع تخمير بطيء وطويل. نكهة أعمق وقوام أكثف من السادة، وقشرة أغمق. جميل مع الجبن، وأجمل مع زيت الزيتون.",
+    ingredientsEn: "Whole wheat flour, wheat flour, water, salt, sourdough starter.",
+    ingredientsAr: "دقيق قمح كامل، دقيق قمح، ماء، ملح، خميرة العجين المخمّر.",
+    large: 200,
+    mini: 140,
+    images: [["whole-wheat.jpg", "A seeded whole wheat sourdough loaf"]],
+    copyApproved: false,
+  },
+  {
+    slug: "cheese",
+    nameEn: "Cheese Sourdough",
+    nameAr: "ساوردو جبن",
+    descriptionEn:
+      "Folded through with cheese that melts into pockets as it bakes and crisps where it meets the crust. Rich enough to eat on its own, straight from the oven.",
+    descriptionAr:
+      "معجون بالجبن الذي يذوب في جيوب صغيرة أثناء الخبز ويتحمّص عند القشرة. غني بما يكفي لتأكله وحده، ساخناً من الفرن.",
+    ingredientsEn: "Wheat flour, water, cheese, salt, sourdough starter.",
+    ingredientsAr: "دقيق قمح، ماء، جبن، ملح، خميرة العجين المخمّر.",
+    large: 260,
+    mini: 160,
+    // PLACEHOLDER PHOTO — no real cheese loaf shot was supplied.
+    images: [["cheese.jpg", "Two floured sourdough loaves"]],
+    copyApproved: false,
+  },
+  {
+    slug: "olive",
+    nameEn: "Olive Sourdough",
+    nameAr: "ساوردو زيتون",
+    descriptionEn:
+      "Whole olives folded in at the last turn so they stay in generous pieces. Salty, savoury and deeply fragrant. Made for a table with olive oil and za'atar on it.",
+    descriptionAr:
+      "زيتون كامل يُضاف في آخر طية ليبقى بقطع كبيرة. مالح وشهي وعطري. صُنع لمائدة عليها زيت زيتون وزعتر.",
+    ingredientsEn: "Wheat flour, water, olives, salt, sourdough starter.",
+    ingredientsAr: "دقيق قمح، ماء، زيتون، ملح، خميرة العجين المخمّر.",
+    large: 260,
+    mini: 160,
+    images: [["olive.jpg", "An olive sourdough loaf"]],
+    copyApproved: false,
+  },
+  {
+    slug: "tomato-cheese",
+    nameEn: "Sun-dried Tomato & Cheese Sourdough",
+    nameAr: "ساوردو طماطم مجففة وجبن",
+    descriptionEn:
+      "Sun-dried tomatoes and cheese folded together — sweet, salty and slightly chewy against the open crumb. The one that disappears fastest at a gathering.",
+    descriptionAr:
+      "طماطم مجففة وجبن معاً — حلاوة وملوحة وقوام مطاطي خفيف مع القلب المفتوح. الأسرع اختفاءً على أي مائدة.",
+    ingredientsEn: "Wheat flour, water, sun-dried tomatoes, cheese, salt, sourdough starter.",
+    ingredientsAr: "دقيق قمح، ماء، طماطم مجففة، جبن، ملح، خميرة العجين المخمّر.",
+    large: 300,
+    mini: 180,
+    // PLACEHOLDER PHOTO — no real sun-dried tomato & cheese shot was supplied.
+    images: [["tomato-cheese.jpg", "A seeded sourdough loaf"]],
+    copyApproved: false,
+  },
+  {
+    slug: "double-chocolate",
+    nameEn: "Double Chocolate Sourdough",
+    nameAr: "ساوردو شوكولاتة دوبل",
+    // Real client copy, verbatim from the prototype product page.
+    descriptionEn:
+      "Dark cocoa dough folded with chocolate chunks, fermented 24–48 hours so the sweetness stays deep rather than sugary. Scored and baked dark. Best warm, or toasted the next morning.",
+    descriptionAr:
+      "عجين كاكاو داكن مع قطع شوكولاتة، مخمّر من ٢٤ إلى ٤٨ ساعة لتبقى الحلاوة عميقة لا سكرية. يُشرَط ويُخبز داكناً. الأفضل دافئاً، أو محمّصاً في صباح اليوم التالي.",
+    ingredientsEn: "Wheat flour, water, cocoa, dark chocolate, sugar, salt, sourdough starter.",
+    ingredientsAr: "دقيق قمح، ماء، كاكاو، شوكولاتة داكنة، سكر، ملح، خميرة العجين المخمّر.",
+    large: 300,
+    mini: 180,
+    images: [
+      ["double-chocolate.jpg", "A double chocolate sourdough loaf, scored and baked dark"],
+      ["crumb.jpg", "The crumb of a sourdough loaf, sliced"],
+      ["gallery-1.jpg", "A freshly baked sourdough loaf"],
+    ],
+    copyApproved: true,
+  },
+];
+
+async function main() {
+  for (const [i, p] of PRODUCTS.entries()) {
+    const product = await prisma.product.upsert({
+      where: { slug: p.slug },
+      update: {
+        nameEn: p.nameEn,
+        nameAr: p.nameAr,
+        descriptionEn: p.descriptionEn,
+        descriptionAr: p.descriptionAr,
+        ingredientsEn: p.ingredientsEn,
+        ingredientsAr: p.ingredientsAr,
+        sortOrder: i,
+      },
+      create: {
+        slug: p.slug,
+        nameEn: p.nameEn,
+        nameAr: p.nameAr,
+        descriptionEn: p.descriptionEn,
+        descriptionAr: p.descriptionAr,
+        ingredientsEn: p.ingredientsEn,
+        ingredientsAr: p.ingredientsAr,
+        sortOrder: i,
+      },
+    });
+
+    for (const [size, priceEgp] of [
+      [LoafSize.large, p.large],
+      [LoafSize.mini, p.mini],
+    ] as const) {
+      await prisma.productVariant.upsert({
+        where: { productId_size: { productId: product.id, size } },
+        update: { priceEgp },
+        create: { productId: product.id, size, priceEgp },
+      });
+    }
+
+    // Images are positional, so replace wholesale rather than diffing.
+    await prisma.productImage.deleteMany({ where: { productId: product.id } });
+    await prisma.productImage.createMany({
+      data: p.images.map(([file, alt], idx) => ({
+        productId: product.id,
+        url: `/images/${file}`,
+        alt,
+        isPrimary: idx === 0,
+        sortOrder: idx,
+      })),
+    });
+  }
+
+  // The design shows references in the #1040s, so orders start at 1001 rather
+  // than reading as #1. Custom requests share the admin queue and the same
+  // #nnnn style, so they start at 5001 — a reference then says which kind of
+  // thing it is on sight. Only safe to set while each table is empty.
+  if ((await prisma.order.count()) === 0) {
+    await prisma.$executeRawUnsafe(`ALTER SEQUENCE "Order_orderNumber_seq" RESTART WITH 1001`);
+    console.log("  order sequence: restarted at 1001");
+  }
+  if ((await prisma.customRequest.count()) === 0) {
+    await prisma.$executeRawUnsafe(
+      `ALTER SEQUENCE "CustomRequest_requestNumber_seq" RESTART WITH 5001`,
+    );
+    console.log("  custom request sequence: restarted at 5001");
+  }
+
+  // Everything the prototype renders as an orange [TBC] marker. Left blank on
+  // purpose — the UI shows a [TBC] chip for any empty value, which keeps the
+  // open questions visible instead of inventing answers.
+  await prisma.siteSettings.upsert({
+    where: { id: "singleton" },
+    update: {},
+    create: { id: "singleton", leadTimeHours: 48, accentColor: "#b4643c" },
+  });
+
+  const email = process.env.SEED_ADMIN_EMAIL;
+  const password = process.env.SEED_ADMIN_PASSWORD;
+  if (email && password) {
+    await prisma.adminUser.upsert({
+      where: { email },
+      update: {},
+      create: {
+        email,
+        passwordHash: hashPassword(password),
+        displayName: "Shaymaa",
+        role: "owner",
+      },
+    });
+    console.log(`  admin user: ${email}`);
+  } else {
+    console.log("  admin user: skipped (set SEED_ADMIN_EMAIL + SEED_ADMIN_PASSWORD)");
+  }
+
+  console.log(`Seeded ${PRODUCTS.length} products, ${PRODUCTS.length * 2} variants.`);
+}
+
+main()
+  .catch((e) => {
+    console.error(e);
+    process.exit(1);
+  })
+  .finally(() => prisma.$disconnect());

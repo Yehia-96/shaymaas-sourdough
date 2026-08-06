@@ -1,0 +1,189 @@
+# Deploying to Render
+
+**Render** (web service) + **Neon** (database) + optionally your own domain.
+
+Chosen because it gives you HTTPS on a free `*.onrender.com` subdomain, so
+nothing is blocked on buying a domain, and because a Render web service is one
+long-lived container — which is what the login and order rate limiters assume
+(they hold counters in process memory; see `src/lib/rate-limit.ts`).
+
+---
+
+## Before you start
+
+| | |
+|---|---|
+| GitHub account | Render deploys from a repo. Make it **private** — it holds the client's photography |
+| Render account | Sign up with GitHub at [render.com](https://render.com) — no card needed for the free plan |
+| Neon connection string | You already have it, in your local `.env` |
+
+---
+
+## 1. Push the repo
+
+The repository is initialised and committed locally. Create an **empty private
+repo** on GitHub — no README, no `.gitignore`, nothing — then:
+
+```bash
+git remote add origin https://github.com/<you>/shaymaas-sourdough.git
+git push -u origin main
+```
+
+`.env` is gitignored, so your database password stays out of the repo. Check
+that for yourself before pushing:
+
+```bash
+git ls-files | grep -c "^\.env$"
+```
+
+That must print `0`.
+
+---
+
+## 2. Create the service on Render
+
+Dashboard → **New → Blueprint**, pick the repo. Render reads `render.yaml` and
+proposes one web service. Accept it.
+
+It will then ask for the three values marked `sync: false`:
+
+| Variable | Value |
+|---|---|
+| `DATABASE_URL` | Your Neon pooled connection string, ending `?sslmode=require` |
+| `NEXT_PUBLIC_SITE_URL` | `https://shaymaas-sourdough.onrender.com` — adjust to the name Render assigns |
+| `NOTIFY_WEBHOOK_URL` | Leave blank. Unset means new orders are logged to the service log |
+
+> **Set `DATABASE_URL` before the first deploy.** The build prerenders the
+> homepage, the product pages and `/api/products`, so it reads the catalogue
+> and will fail without it. That failure is deliberate — the alternative is a
+> silently empty shop.
+>
+> If the build still reports `DATABASE_URL is required at build time`, Render
+> isn't passing env vars into the Docker build on your plan. Fix: add it as a
+> **Secret File** named `.env` containing the single `DATABASE_URL=…` line,
+> which Render places in the build root.
+
+`NEXT_PUBLIC_SITE_URL` is compiled into the client bundle, so it only takes
+effect on a rebuild — if you change it later, trigger a manual deploy.
+
+---
+
+## 3. First deploy
+
+Render builds and starts it. Watch the log; the first build takes several
+minutes.
+
+`preDeployCommand` runs `prisma migrate deploy` before each release. Migration
+`0_init` is already recorded as applied against your Neon database, so today
+it's a no-op — but it's what applies future schema changes.
+
+---
+
+## 4. Seed the catalogue and create the admin
+
+Render → your service → **Shell**.
+
+```bash
+npx prisma db seed
+```
+
+Idempotent, so it's safe to re-run. Then the admin account, with a **real**
+password:
+
+```bash
+SEED_ADMIN_EMAIL='shaymaa@her-real-domain.com' \
+SEED_ADMIN_PASSWORD='<a long random password>' \
+npx prisma db seed
+```
+
+> The seed **upserts by email** and will not overwrite an existing account's
+> password. The development account `shaymaa@example.com` must not exist in
+> production — if it does, delete that row first.
+
+---
+
+## 5. Check it
+
+```bash
+curl -sI https://<your-service>.onrender.com | head -3        # 200 over HTTPS
+curl -s  https://<your-service>.onrender.com/robots.txt       # sitemap points at your URL
+curl -sI https://<your-service>.onrender.com/admin | head -3  # 307 → /admin/login
+```
+
+Then sign in at `/admin/login`, go to `/admin/settings`, and fill in the
+**wallet number** and **InstaPay address**. Until you do, the WhatsApp
+confirmation message can't tell customers where to send money — the dashboard
+shows a warning saying so.
+
+Run the API suite against the live site once:
+
+```bash
+BASE_URL=https://<your-service>.onrender.com npm run test:api
+```
+
+It writes real orders. Clear them afterwards from the Render shell:
+
+```bash
+CONFIRM_CLEAR=yes npm run db:clear-requests
+```
+
+---
+
+## 6. Before real customers
+
+**Move to the Starter plan (~$7/month).** The free plan spins down after 15
+minutes idle and takes ~50 seconds to wake. Someone arriving from an Instagram
+link will not wait 50 seconds.
+
+If you want to stay free a while longer, point a free uptime monitor at
+`/robots.txt` every 10 minutes. That route is static, so it keeps Render warm
+without waking Neon — which matters, because Neon's free tier bills compute by
+the hour. Free instance hours are roughly 744/month, so continuous uptime fits,
+but with nothing spare.
+
+**Attach a real domain** (Render → Settings → Custom Domains). Add the CNAME it
+gives you, then update `NEXT_PUBLIC_SITE_URL` and redeploy so the sitemap,
+`robots.txt` and Open Graph tags use it.
+
+---
+
+## Updating
+
+Push to `main`. Render rebuilds and redeploys automatically.
+
+Schema changes: run `npx prisma migrate dev --name describe_the_change`
+locally to generate the migration file, commit it, and `preDeployCommand`
+applies it on release. **Never `db push` against production** — it keeps no
+record of what it did and cannot be rolled back.
+
+---
+
+## Things that will bite you
+
+**Don't scale past one instance.** The rate limiters are per-process, so two
+instances mean double every limit, including admin login brute-force
+protection. If you ever need to scale, replace `src/lib/rate-limit.ts` with
+Redis first — the module is deliberately small.
+
+**Don't health-check a database route.** `render.yaml` points at
+`/robots.txt` on purpose. Pointing uptime monitoring at `/order` or
+`/api/settings/public` every minute will exhaust Neon's compute allowance.
+
+**Keep `.env` in `.dockerignore`.** Next copies a `.env` found at build time
+into the standalone output. It's excluded, so the connection string never
+lands in an image layer. Removing that line would bake your database password
+into the image.
+
+**Back up the database.** Neon's free tier has limited history. Orders are the
+one thing here that can't be regenerated — set a reminder to `pg_dump`
+periodically.
+
+---
+
+## If you'd rather self-host later
+
+The same Dockerfile runs on any VM. `docker-compose.yml` and `Caddyfile` are
+still in the repo for that: Caddy handles TLS, and the build takes
+`DATABASE_URL` as a BuildKit secret instead of a build argument. Build on the
+target machine — Prisma and sharp ship platform-specific binaries, so an image
+built on an x86 laptop won't run on an ARM box.

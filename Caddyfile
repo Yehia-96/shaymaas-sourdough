@@ -1,0 +1,28 @@
+# Caddy obtains and renews the TLS certificate automatically, which is the
+# whole reason it's here — the admin session cookie sets `Secure` in
+# production, so without HTTPS nobody can sign in.
+
+{$SITE_DOMAIN} {
+	encode zstd gzip
+
+	# Next's own hashed asset paths are immutable, so let browsers keep them.
+	@immutable path /_next/static/*
+	header @immutable Cache-Control "public, max-age=31536000, immutable"
+
+	# Optimised images are content-addressed by query string; a day is plenty
+	# and keeps the origin from re-encoding on every visit.
+	@images path /_next/image*
+	header @images Cache-Control "public, max-age=86400"
+
+	header {
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy strict-origin-when-cross-origin
+		# Two years, and only meaningful once the domain is definitely staying
+		# on HTTPS. Drop this line while you're still testing.
+		Strict-Transport-Security "max-age=63072000"
+		-Server
+	}
+
+	reverse_proxy app:3000
+}

@@ -1,0 +1,15 @@
+node_modules
+.next
+.git
+.env
+.env*.local
+
+# Client design references — ~2.5 MB of photography and prototypes that the
+# app never reads. The photos it does use live in public/images.
+design
+
+tests
+README.md
+*.md
+.claude
+tsconfig.tsbuildinfo

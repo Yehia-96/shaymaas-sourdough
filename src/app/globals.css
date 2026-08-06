@@ -1,0 +1,124 @@
+@import "tailwindcss";
+
+/*
+ * Design tokens, transcribed from the handoff.
+ *
+ * The prototype hard-coded every colour inline (#b4643c appears 26 times) and
+ * declared `accent` as a prop it never actually used. Here the accent is a real
+ * variable: `--color-accent` is overridden on <html> at request time from
+ * SiteSettings.accentColor, so the client can settle the terracotta-vs-olive
+ * question without a deploy.
+ */
+@theme {
+  /* Surfaces */
+  --color-page: #fffdfa;
+  --color-panel: #fff8ee;
+  --color-card: #ffffff;
+  --color-admin: #fbf8f3;
+  --color-badge: #f1e3d0;
+
+  /* Text */
+  --color-ink: #33291f;
+  --color-body: #6d6055;
+  --color-muted: #8a7d70;
+  --color-faint: #9a8b7c;
+  --color-sand: #a3917c;
+
+  /* Borders — the design uses borders rather than shadows almost everywhere */
+  --color-line: #f0e5d7;
+  --color-line-soft: #f6ede0;
+  --color-line-strong: #e3d5c2;
+  --color-line-panel: #eaddc9;
+  --color-line-button: #ddcdb8;
+
+  /* Actions. --color-accent is runtime-overridable; the rest are fixed. */
+  --color-accent: #b4643c;
+  --color-accent-hover: #8a5330;
+  --color-cta: #e08a5a;
+  --color-cta-hover: #c9764a;
+  --color-dark: #33291f;
+  --color-dark-hover: #1f1811;
+
+  /* Status pills */
+  --color-status-new-bg: #f6e6d6;
+  --color-status-new-fg: #8a5330;
+  --color-status-confirmed-bg: #e6efe0;
+  --color-status-confirmed-fg: #4a6b46;
+
+  /* Type */
+  --font-serif: var(--font-newsreader), Georgia, serif;
+  --font-sans: var(--font-outfit), system-ui, sans-serif;
+  --font-arabic: var(--font-naskh), var(--font-outfit), serif;
+  --font-mono: var(--font-plex-mono), ui-monospace, monospace;
+
+  --text-hero: 68px;
+  --text-hero--line-height: 1.04;
+  /* Named --text-title, not --text-page-title, so it can't be confused with
+     the `text-page` colour utility. */
+  --text-title: 52px;
+  --text-title--line-height: 1.08;
+  --text-section: 46px;
+  --text-section-sm: 40px;
+  --text-panel: 36px;
+  --text-card: 24px;
+
+  /* Radii */
+  --radius-panel: 28px;
+  --radius-card: 24px;
+  --radius-admin: 22px;
+  --radius-tile: 16px;
+  --radius-tile-sm: 14px;
+  --radius-input: 12px;
+
+  /* The one shadow in the system */
+  --shadow-bar: 0 20px 40px -24px rgba(51, 41, 31, 0.7);
+}
+
+body {
+  background: var(--color-page);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+/*
+ * Arabic sits beside English throughout v1 (the client's price list is
+ * side-by-side bilingual), so Arabic runs are marked per-element rather than
+ * flipping the document. Full dir="rtl" is a v2 item.
+ */
+[lang="ar"] {
+  font-family: var(--font-arabic);
+  direction: rtl;
+}
+
+/* Unanswered client questions render as orange mono markers, per the design. */
+.tbc {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  color: var(--color-accent);
+}
+
+/*
+ * Mobile was never designed. These are holding rules so the desktop layout
+ * degrades sanely rather than overflowing — the real mobile pass is its own
+ * piece of design work.
+ */
+@media (max-width: 900px) {
+  :root {
+    --text-hero: 44px;
+    --text-title: 36px;
+    --text-section: 32px;
+    --text-section-sm: 28px;
+    --text-panel: 26px;
+  }
+}
+
+/* The design specifies no animation beyond default state changes. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

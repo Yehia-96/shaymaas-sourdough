@@ -1,0 +1,41 @@
+# Render blueprint. Import the repo at dashboard.render.com → New → Blueprint
+# and this provisions the service; the three secrets are entered by hand.
+#
+# Deliberately one instance. The login and order rate limiters keep their
+# counters in process memory, so a second instance would silently double every
+# limit — including admin brute-force protection. Read src/lib/rate-limit.ts
+# before turning on scaling.
+
+services:
+  - type: web
+    name: shaymaas-sourdough
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    # Closest Render region to Egypt.
+    region: frankfurt
+    # `free` spins down after 15 minutes idle and takes ~50s to wake. Move to
+    # `starter` before pointing real customers at it.
+    plan: free
+    branch: main
+    autoDeploy: true
+
+    # /robots.txt is statically generated, so this proves the server is up
+    # without waking the database. Neon's free tier bills compute by the hour
+    # and suspends when idle — health-checking a database-backed route would
+    # keep it awake and burn the monthly allowance.
+    healthCheckPath: /robots.txt
+
+    # Applies any pending migrations before the new version takes traffic.
+    # Safe to run every deploy: it's a no-op when there's nothing new.
+    preDeployCommand: npx prisma migrate deploy
+
+    envVars:
+      # sync: false = "prompt me, don't store it in the repo".
+      - key: DATABASE_URL
+        sync: false
+      - key: NEXT_PUBLIC_SITE_URL
+        sync: false
+      - key: NOTIFY_WEBHOOK_URL
+        sync: false
+      - key: NODE_ENV
+        value: production
