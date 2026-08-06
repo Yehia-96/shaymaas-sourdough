@@ -140,6 +140,15 @@ const PRODUCTS: Seed[] = [
 ];
 
 async function main() {
+  // Say out loud which database this is about to write to.
+  //
+  // Learned the hard way: seeding production while a development .env was
+  // loaded silently created an admin account there, using SEED_ADMIN_* values
+  // meant for local use. The seed had no idea it had changed target, and
+  // neither did anyone watching the output.
+  const host = (process.env.DATABASE_URL ?? "").match(/@([^/]+)\//)?.[1] ?? "unknown host";
+  console.log(`Seeding ${host}`);
+
   for (const [i, p] of PRODUCTS.entries()) {
     const product = await prisma.product.upsert({
       where: { slug: p.slug },
@@ -214,7 +223,19 @@ async function main() {
 
   const email = process.env.SEED_ADMIN_EMAIL;
   const password = process.env.SEED_ADMIN_PASSWORD;
-  if (email && password) {
+
+  // Creating a login is the one genuinely dangerous thing this script does,
+  // and SEED_ADMIN_* is easy to inherit from a .env that was loaded for some
+  // other purpose. Requiring a separate confirmation means an account can only
+  // appear on a database someone deliberately aimed at.
+  const confirmed = process.env.SEED_ADMIN_EXPLICIT === "yes";
+
+  if (email && password && !confirmed) {
+    console.log(
+      `  admin user: SKIPPED — SEED_ADMIN_* is set, but confirm you mean ${host}\n` +
+        `              by re-running with SEED_ADMIN_EXPLICIT=yes`,
+    );
+  } else if (email && password) {
     await prisma.adminUser.upsert({
       where: { email },
       update: {},

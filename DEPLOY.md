@@ -92,12 +92,18 @@ Point your local `.env` at the same `DATABASE_URL` you gave Render, then:
 npm run db:seed
 ```
 
-Idempotent, so it's safe to re-run. Then the admin account, with a **real**
-password:
+Idempotent, so it's safe to re-run. It prints the database host it's writing
+to — check that line before going further.
+
+Then the admin account, with a **real** password. `SEED_ADMIN_EXPLICIT=yes` is
+required: without it the seed refuses to create a login, so credentials
+inherited from a `.env` loaded for some other purpose can't quietly appear on
+the wrong database.
 
 ```bash
 SEED_ADMIN_EMAIL='shaymaa@her-real-domain.com' \
 SEED_ADMIN_PASSWORD='<a long random password>' \
+SEED_ADMIN_EXPLICIT=yes \
 npm run db:seed
 ```
 
