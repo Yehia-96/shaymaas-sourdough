@@ -5,7 +5,7 @@ import { getProducts } from "@/lib/products";
  * Being indexable is most of the reason this site is server-rendered, so the
  * sitemap is generated from the live catalogue rather than maintained by hand.
  */
-const BASE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://shaymaas-sourdough.example";
+import { SITE_URL as BASE } from "@/lib/site-url";
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const products = await getProducts();

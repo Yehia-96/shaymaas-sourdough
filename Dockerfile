@@ -50,16 +50,10 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # is a discarded build stage, and the `runner` stage below starts clean.
 ARG DATABASE_URL=""
 
-RUN --mount=type=secret,id=database_url \
-    if [ -s /run/secrets/database_url ]; then \
-      DATABASE_URL="$(cat /run/secrets/database_url)"; \
-    fi; \
-    if [ -z "$DATABASE_URL" ]; then \
-      echo "ERROR: DATABASE_URL is required at build time (prerendering reads the catalogue)." >&2; \
-      exit 1; \
-    fi; \
-    export DATABASE_URL; \
-    npx prisma generate && npm run build
+# Kept in a script on purpose. Docker expands build arguments into the RUN
+# instruction text and BuildKit prints that to the build log, so referencing
+# $DATABASE_URL inline publishes the password to anyone who can read the log.
+RUN --mount=type=secret,id=database_url sh scripts/docker-build.sh
 
 # ---- runtime --------------------------------------------------------------
 FROM node:22-slim AS runner

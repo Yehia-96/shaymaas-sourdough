@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Newsreader, Outfit, Noto_Naskh_Arabic, IBM_Plex_Mono } from "next/font/google";
 import { getSettings } from "@/lib/settings";
+import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
 
 // Self-hosted at build time by next/font — no runtime request to Google, which
@@ -35,9 +36,10 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  // Needed to turn the relative OG image path into an absolute URL. Set
-  // NEXT_PUBLIC_SITE_URL in the deployment environment.
-  metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000"),
+  // Turns the relative OG image path into an absolute URL. Set
+  // NEXT_PUBLIC_SITE_URL in the deployment environment; see lib/site-url.ts
+  // for why it isn't read directly here.
+  metadataBase: new URL(SITE_URL),
   title: {
     default: "Shaymaa's Sourdough — naturally better",
     template: "%s · Shaymaa's Sourdough",
