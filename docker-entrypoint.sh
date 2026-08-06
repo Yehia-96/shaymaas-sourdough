@@ -11,11 +11,14 @@ set -e
 # case: it connects, reads _prisma_migrations, and exits. It never generates
 # or edits migrations, so it's safe to run on every boot.
 #
-# Invoked through node directly rather than the node_modules/.bin symlink,
-# which doesn't always survive being copied between build stages.
+# The CLI lives in its own directory with its own dependency tree — see the
+# prisma-cli stage in the Dockerfile for why — and is pointed at the schema
+# explicitly so it doesn't hunt for a prisma.config.ts that isn't shipped.
 
 echo "→ applying database migrations"
-node node_modules/prisma/build/index.js migrate deploy
+node /app/prisma-cli/node_modules/prisma/build/index.js \
+  migrate deploy \
+  --schema /app/prisma/schema.prisma
 
 echo "→ starting server"
 exec node server.js
