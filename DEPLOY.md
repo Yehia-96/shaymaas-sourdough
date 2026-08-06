@@ -73,18 +73,23 @@ effect on a rebuild — if you change it later, trigger a manual deploy.
 Render builds and starts it. Watch the log; the first build takes several
 minutes.
 
-`preDeployCommand` runs `prisma migrate deploy` before each release. Migration
-`0_init` is already recorded as applied against your Neon database, so today
-it's a no-op — but it's what applies future schema changes.
+Migrations run at container start, from `docker-entrypoint.sh` — you'll see
+`→ applying database migrations` in the log before the server boots. That's
+deliberate: Render's free plan supports neither a pre-deploy command nor shell
+access, so there'd otherwise be no moment to run them. `migrate deploy` is a
+no-op when nothing is pending.
 
 ---
 
 ## 4. Seed the catalogue and create the admin
 
-Render → your service → **Shell**.
+**The free plan has no shell**, so run these from your own machine. They talk
+to Neon directly — Render isn't involved.
+
+Point your local `.env` at the same `DATABASE_URL` you gave Render, then:
 
 ```bash
-npx prisma db seed
+npm run db:seed
 ```
 
 Idempotent, so it's safe to re-run. Then the admin account, with a **real**
@@ -93,12 +98,35 @@ password:
 ```bash
 SEED_ADMIN_EMAIL='shaymaa@her-real-domain.com' \
 SEED_ADMIN_PASSWORD='<a long random password>' \
-npx prisma db seed
+npm run db:seed
 ```
 
-> The seed **upserts by email** and will not overwrite an existing account's
-> password. The development account `shaymaa@example.com` must not exist in
-> production — if it does, delete that row first.
+> ### If you developed against this same database
+>
+> Then it already contains things that must not go live:
+>
+> - the **`shaymaa@example.com` admin account with a known development
+>   password** — anyone reading this repo's history can find it;
+> - **demo orders and custom requests** carrying invented customer names and
+>   phone numbers.
+>
+> The seed **upserts by email** and will not overwrite an existing password, so
+> creating the real account does not remove the development one. Delete it
+> explicitly:
+>
+> ```bash
+> npx prisma studio      # open the AdminUser table, delete the dev row
+> ```
+>
+> And clear the demo data:
+>
+> ```bash
+> CONFIRM_CLEAR=yes npm run db:clear-requests
+> ```
+>
+> Cleanest of all: create a **separate Neon project for production** and give
+> Render that connection string, leaving your development database untouched.
+> Free tier allows more than one project.
 
 ---
 
@@ -115,13 +143,14 @@ Then sign in at `/admin/login`, go to `/admin/settings`, and fill in the
 confirmation message can't tell customers where to send money — the dashboard
 shows a warning saying so.
 
-Run the API suite against the live site once:
+Run the API suite against the live site once, from your machine:
 
 ```bash
 BASE_URL=https://<your-service>.onrender.com npm run test:api
 ```
 
-It writes real orders. Clear them afterwards from the Render shell:
+It writes real orders. Clear them afterwards — again locally, pointed at the
+same database:
 
 ```bash
 CONFIRM_CLEAR=yes npm run db:clear-requests
@@ -152,9 +181,9 @@ gives you, then update `NEXT_PUBLIC_SITE_URL` and redeploy so the sitemap,
 Push to `main`. Render rebuilds and redeploys automatically.
 
 Schema changes: run `npx prisma migrate dev --name describe_the_change`
-locally to generate the migration file, commit it, and `preDeployCommand`
-applies it on release. **Never `db push` against production** — it keeps no
-record of what it did and cannot be rolled back.
+locally to generate the migration file, commit it, and the container applies it
+at startup. **Never `db push` against production** — it keeps no record of what
+it did and cannot be rolled back.
 
 ---
 

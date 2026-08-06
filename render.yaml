@@ -25,9 +25,9 @@ services:
     # keep it awake and burn the monthly allowance.
     healthCheckPath: /robots.txt
 
-    # Applies any pending migrations before the new version takes traffic.
-    # Safe to run every deploy: it's a no-op when there's nothing new.
-    preDeployCommand: npx prisma migrate deploy
+    # No preDeployCommand: Render rejects it on the free plan. Migrations run
+    # from docker-entrypoint.sh at container start instead, which works on
+    # every tier and needs no shell access (also paid-only).
 
     envVars:
       # sync: false = "prompt me, don't store it in the repo".
