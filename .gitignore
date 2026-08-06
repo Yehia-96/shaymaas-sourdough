@@ -6,6 +6,12 @@ build/
 .env
 .env*.local
 
+# Anything ending .local is a local-only secret or override — the production
+# connection string, one-off admin credentials. Broader than .env*.local on
+# purpose: a file named admin.local was landing outside that pattern.
+*.local
+*.local.txt
+
 *.tsbuildinfo
 next-env.d.ts
 
