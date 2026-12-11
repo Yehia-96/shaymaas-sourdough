@@ -32,13 +32,18 @@ export DATABASE_URL
 npx prisma generate
 
 # The build reads the database, so its schema has to be current first: new
-# code that queries a column the database doesn't have yet fails the build,
-# and a migration left for container start would then never get to run.
-# Applying it here means the previous version runs on the migrated database
-# until the new one is up (for good, if the build then fails), so every
-# migration must work with the code before it: add first, remove in a later
-# release. `migrate deploy` only applies what's pending; otherwise it's a
-# no-op.
+# code that queries a column the database doesn't have yet fails the build.
+# This is the only place migrations run; the server doesn't, so its starts
+# never wait on the database. Applying them here means the previous version
+# runs on the migrated database until the new one is up (for good, if the
+# build then fails), so every migration must work with the code before it:
+# add first, remove in a later release. `migrate deploy` only applies what's
+# pending; otherwise it's a no-op.
+#
+# On Neon this goes over the direct connection, not the pooler that
+# DATABASE_URL names: prisma.config.ts swaps it for Prisma's own commands,
+# because over the pooler migrate's lock can be left behind to block the next
+# run.
 npx prisma migrate deploy
 
 npm run build

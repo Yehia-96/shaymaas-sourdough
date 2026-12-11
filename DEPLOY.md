@@ -76,11 +76,16 @@ minutes.
 Migrations run during the build, from `scripts/docker-build.sh`, just before
 `next build`. They have to: the build reads the database to prerender pages,
 and new code can't prerender against columns that don't exist yet. You'll see
-`Applying migration …` in the build log when one is pending. The container
-checks again at start (`→ applying database migrations` in the deploy log),
-which is normally a no-op. Render's free plan supports neither a pre-deploy
-command nor shell access, so the build and the boot are the only moments to
-run them.
+`Applying migration …` in the build log when one is pending. Render's free
+plan supports neither a pre-deploy command nor shell access, so the build is
+the moment to run them. The server itself never migrates, so it starts without
+waiting on the database.
+
+Migrations, and every other Prisma command, connect to Neon directly rather
+than through the pooler `DATABASE_URL` names: `prisma.config.ts` drops
+`-pooler` from the hostname for them. Over the pooler, the lock `migrate
+deploy` takes can outlive the run and block the next one (`P1002`). The site
+itself keeps using the pooled address.
 
 ---
 
@@ -181,6 +186,12 @@ CONFIRM_CLEAR=yes npm run db:clear-requests
 **Move to the Starter plan (~$7/month).** The free plan spins down after 15
 minutes idle and takes ~50 seconds to wake. Someone arriving from an Instagram
 link will not wait 50 seconds.
+
+It also has a tenth of a CPU, against Starter's half. The site is set up to
+live within that: photos are converted to WebP (AVIF took over three times the
+CPU), converted copies are kept for a day, and photo work uses one thread. On
+the free plan, a burst of work, such as several photo uploads in a row, still
+makes every page slow for a while.
 
 If you want to stay free a while longer, point a free uptime monitor at
 `/robots.txt` every 10 minutes. That route is static, so it keeps Render warm

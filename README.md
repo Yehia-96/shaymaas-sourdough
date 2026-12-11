@@ -42,7 +42,7 @@ login) can't undo prices, copy or photos edited at `/admin/products`.
 | `npm run db:seed` | Add the starting loaves (if missing), settings and admin login |
 | `npm run db:studio` | Browse the data |
 | `npm run db:clear-requests` | Delete all orders/requests/messages and reset references (keeps catalogue) |
-| `npm run test:unit` | Unit tests for the pure rules: product form, photo processing, social links, basket refresh (no server or database) |
+| `npm run test:unit` | Unit tests for the pure rules: product form, photo processing, social links, basket refresh, the database address Prisma's commands use (no server or database) |
 | `npm run test:api` | 47 integration tests against a running server (writes rows — scratch DB only) |
 | `npm run test:auth` | 54 admin-auth tests, mostly negative (none store anything); needs `ADMIN_EMAIL` + `ADMIN_PASSWORD` |
 
@@ -127,6 +127,7 @@ src/lib/images.ts        photo checks and re-encoding (sharp), one photo at a ti
 src/lib/product-photos.ts  stores an uploaded photo against its loaf
 src/lib/same-origin.ts   refuses admin uploads sent from other websites
 src/lib/errors.ts        one-line error summaries for the server log
+src/lib/database-url.ts  gives Prisma's own commands Neon's direct connection, not the pooler
 src/lib/socials.ts       turns a pasted profile link or @username into a safe link
 src/lib/basket-sync.ts   refreshes a stored basket against the live catalogue
 src/lib/features.ts      flags for things hidden but not deleted (slicing)

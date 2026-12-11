@@ -7,6 +7,11 @@ import { oneAtATime } from "./one-at-a-time";
 
 export { MAX_UPLOAD_BYTES, PHOTO_MAX_EDGE };
 
+// One thread for photo work. sharp's setting covers the whole process, and
+// next.config.ts asks the same of Next's image optimiser: on a server with a
+// tenth of a CPU, more threads only crowd out page renders and queries.
+sharp.concurrency(1);
+
 /**
  * Product photos uploaded from the admin.
  *
@@ -27,7 +32,7 @@ export { MAX_UPLOAD_BYTES, PHOTO_MAX_EDGE };
  *    script — is refused.
  *
  * Output is always JPEG: it's what WhatsApp and Facebook link previews handle
- * best, and next/image serves AVIF/WebP versions to browsers anyway.
+ * best, and next/image serves WebP versions to browsers anyway.
  */
 
 /** ~50 MP: a full-resolution phone shot, refusing decompression bombs. */

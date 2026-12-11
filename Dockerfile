@@ -56,24 +56,6 @@ ARG DATABASE_URL=""
 # $DATABASE_URL inline publishes the password to anyone who can read the log.
 RUN --mount=type=secret,id=database_url sh scripts/docker-build.sh
 
-# ---- prisma CLI -----------------------------------------------------------
-# A self-contained install of just the CLI, for applying migrations at startup.
-#
-# Copying node_modules/prisma out of the app's install doesn't work: the CLI
-# pulls in transitive dependencies (@prisma/config needs `effect`, among
-# others) that aren't under node_modules/prisma, so it dies at runtime with
-# MODULE_NOT_FOUND. Installing it standalone gets the whole tree, and keeping
-# it in its own directory means it can't collide with the traced node_modules
-# that `standalone` puts at /app.
-FROM node:22-slim AS prisma-cli
-WORKDIR /cli
-
-# Keep in step with the `prisma` devDependency in package.json — a mismatch
-# between CLI and client versions is a support headache.
-ARG PRISMA_VERSION=6.19.3
-RUN npm init -y > /dev/null 2>&1 \
-    && npm install --omit=dev --no-audit --no-fund "prisma@${PRISMA_VERSION}"
-
 # ---- runtime --------------------------------------------------------------
 FROM node:22-slim AS runner
 WORKDIR /app
@@ -96,24 +78,17 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --from=builder --chown=nextjs:nodejs /app/public ./public
 
-# Schema and migration history, for `migrate deploy` at startup.
-#
-# prisma.config.ts is deliberately not copied: it's TypeScript and would need
-# tsx, which isn't in the production install. The CLI is pointed at the schema
-# explicitly instead, so it never goes looking for a config file.
-COPY --from=builder --chown=nextjs:nodejs /app/prisma ./prisma
-
 # The generated client and its query engine, for the app itself. Next's tracing
 # usually picks these up, but the engine binaries are easy for it to miss.
 COPY --from=builder --chown=nextjs:nodejs /app/node_modules/@prisma ./node_modules/@prisma
 
-# The CLI, self-contained and out of the way of /app/node_modules.
-COPY --from=prisma-cli --chown=nextjs:nodejs /cli /app/prisma-cli
-
-COPY --chown=nextjs:nodejs docker-entrypoint.sh ./
-RUN chmod +x docker-entrypoint.sh
-
 USER nextjs
 EXPOSE 3000
 
-CMD ["./docker-entrypoint.sh"]
+# Just the server. Migrations were applied by the build (see
+# scripts/docker-build.sh), so a start never waits on the database. That
+# matters on Render's free plan, where the server sleeps when idle and starts
+# again on the next visit: a migration check there cost ~15 seconds of its
+# tenth of a CPU on every start, and crashed the start whenever it couldn't
+# get its lock.
+CMD ["node", "server.js"]
