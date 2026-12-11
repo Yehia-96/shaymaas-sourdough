@@ -41,7 +41,8 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # `next build` prerenders the homepage, the product pages and /api/products,
 # so it genuinely needs to reach the database — a build with no DATABASE_URL
 # will fail, and that is the intended behaviour rather than a silently empty
-# catalogue.
+# catalogue. For the same reason it applies pending migrations first; see
+# scripts/docker-build.sh.
 #
 # Two ways to supply it, because platforms differ:
 #   - a BuildKit secret (self-hosting: `docker compose build`)

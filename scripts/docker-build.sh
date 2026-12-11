@@ -30,4 +30,15 @@ fi
 export DATABASE_URL
 
 npx prisma generate
+
+# The build reads the database, so its schema has to be current first: new
+# code that queries a column the database doesn't have yet fails the build,
+# and a migration left for container start would then never get to run.
+# Applying it here means the previous version runs on the migrated database
+# until the new one is up (for good, if the build then fails), so every
+# migration must work with the code before it: add first, remove in a later
+# release. `migrate deploy` only applies what's pending; otherwise it's a
+# no-op.
+npx prisma migrate deploy
+
 npm run build

@@ -73,11 +73,14 @@ effect on a rebuild — if you change it later, trigger a manual deploy.
 Render builds and starts it. Watch the log; the first build takes several
 minutes.
 
-Migrations run at container start, from `docker-entrypoint.sh` — you'll see
-`→ applying database migrations` in the log before the server boots. That's
-deliberate: Render's free plan supports neither a pre-deploy command nor shell
-access, so there'd otherwise be no moment to run them. `migrate deploy` is a
-no-op when nothing is pending.
+Migrations run during the build, from `scripts/docker-build.sh`, just before
+`next build`. They have to: the build reads the database to prerender pages,
+and new code can't prerender against columns that don't exist yet. You'll see
+`Applying migration …` in the build log when one is pending. The container
+checks again at start (`→ applying database migrations` in the deploy log),
+which is normally a no-op. Render's free plan supports neither a pre-deploy
+command nor shell access, so the build and the boot are the only moments to
+run them.
 
 ---
 
@@ -196,14 +199,27 @@ gives you, then update `NEXT_PUBLIC_SITE_URL` and redeploy so the sitemap,
 Push to `main`. Render rebuilds and redeploys automatically.
 
 Schema changes: run `npx prisma migrate dev --name describe_the_change`
-locally to generate the migration file, commit it, and the container applies it
-at startup. **Never `db push` against production** — it keeps no record of what
-it did and cannot be rolled back.
+locally to generate the migration file and commit it; the next build applies
+it. **Never `db push` against production** — it keeps no record of what it did
+and cannot be rolled back.
+
+Because the build migrates the live database before the new version is up, the
+old version runs on the new schema for a few minutes — and for good, if the
+build then fails. So every migration has to work with the code before it: new
+tables and new columns with defaults are fine; drop or rename something only in
+a later release, once no running code reads it.
+
+If a migration fails, the build stops there and the old version keeps running.
+Prisma records the failure, and every later build stops at it (error `P3009`)
+until it's cleared. Read the error in the build log, fix the cause, and check
+the database for anything the migration did apply, undoing it if so. Then, from
+your own machine with `DATABASE_URL` set to the production connection string,
+run `npx prisma migrate resolve --rolled-back <migration_name>` and push again.
 
 The release that added product editing brings one such migration
 (`20261211120000_admin_catalogue_and_socials`: a table for uploaded photos and
-two new social-link columns). It only adds things, and the container applies it
-on its first boot; there's nothing to run by hand.
+two new social-link columns). It only adds things, and the build applies it;
+there's nothing to run by hand.
 
 ---
 

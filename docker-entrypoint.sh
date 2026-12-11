@@ -1,11 +1,14 @@
 #!/bin/sh
 set -e
 
-# Applies pending migrations, then starts the server.
+# Applies any pending migrations, then starts the server.
 #
-# This lives here rather than in a platform "pre-deploy" hook because Render's
-# free tier doesn't offer one — and neither does it offer shell access, so
-# there'd be no way to run migrations by hand either.
+# Normally there are none left: scripts/docker-build.sh applies them during the
+# build, because `next build` reads the database and new code can't prerender
+# against columns that don't exist yet. This check covers an image started
+# against a database other than the one it was built against. Render's free
+# tier offers neither a "pre-deploy" hook nor shell access, so the build and
+# the boot are the only moments to run migrations at all.
 #
 # `migrate deploy` is a no-op when nothing is pending, which is the normal
 # case: it connects, reads _prisma_migrations, and exits. It never generates

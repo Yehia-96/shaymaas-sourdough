@@ -26,8 +26,10 @@ services:
     healthCheckPath: /robots.txt
 
     # No preDeployCommand: Render rejects it on the free plan. Migrations run
-    # from docker-entrypoint.sh at container start instead, which works on
-    # every tier and needs no shell access (also paid-only).
+    # in the Docker build instead (scripts/docker-build.sh), just before
+    # `next build` reads the database, and docker-entrypoint.sh checks again at
+    # container start. Both work on every tier and need no shell access (also
+    # paid-only).
 
     envVars:
       # sync: false = "prompt me, don't store it in the repo".
