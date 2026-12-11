@@ -11,6 +11,10 @@ import { NextResponse, type NextRequest } from "next/server";
  * The real check is `requireAdmin()` in `src/lib/auth.ts`, which every admin
  * page and action calls. Anyone hand-crafting a cookie gets past here and is
  * stopped there.
+ *
+ * /api/product-photos (admin photo uploads) is left out of the matcher on
+ * purpose: Next reads a request's whole body before any route this covers,
+ * and that route checks the session before reading anything. See its notes.
  */
 
 const COOKIE = "shaymaas_admin";

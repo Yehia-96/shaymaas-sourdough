@@ -2,8 +2,11 @@
  * Seed data.
  *
  * Prices and both name languages are transcribed from the client's printed
- * price list (design/Price_list.jpeg) and verified against it — that file is
- * the source of truth, not this one.
+ * price list (design/Price_list.jpeg) and verified against it.
+ *
+ * This is the *starting* catalogue only. After the first run the database is
+ * the source of truth — the baker edits prices, copy and photos at
+ * /admin/products — and re-running the seed leaves existing loaves alone.
  *
  * Arabic numeral convention, copied from the design: prices use Western
  * digits (180), Arabic prose uses Arabic-Indic digits (٢٤–٤٨ ساعة).
@@ -149,19 +152,18 @@ async function main() {
   const host = (process.env.DATABASE_URL ?? "").match(/@([^/]+)\//)?.[1] ?? "unknown host";
   console.log(`Seeding ${host}`);
 
+  // Once a loaf exists, the baker owns it: prices, copy, photos and whether
+  // it's on sale are edited at /admin/products. This script is re-run to
+  // create the admin login (see DEPLOY.md), so it must never put the printed
+  // price list back over her changes — existing loaves are left untouched and
+  // only missing ones are added.
+  let added = 0;
   for (const [i, p] of PRODUCTS.entries()) {
-    const product = await prisma.product.upsert({
-      where: { slug: p.slug },
-      update: {
-        nameEn: p.nameEn,
-        nameAr: p.nameAr,
-        descriptionEn: p.descriptionEn,
-        descriptionAr: p.descriptionAr,
-        ingredientsEn: p.ingredientsEn,
-        ingredientsAr: p.ingredientsAr,
-        sortOrder: i,
-      },
-      create: {
+    const existing = await prisma.product.findUnique({ where: { slug: p.slug }, select: { id: true } });
+    if (existing) continue;
+
+    await prisma.product.create({
+      data: {
         slug: p.slug,
         nameEn: p.nameEn,
         nameAr: p.nameAr,
@@ -170,32 +172,27 @@ async function main() {
         ingredientsEn: p.ingredientsEn,
         ingredientsAr: p.ingredientsAr,
         sortOrder: i,
+        variants: {
+          create: [
+            { size: LoafSize.large, priceEgp: p.large },
+            { size: LoafSize.mini, priceEgp: p.mini },
+          ],
+        },
+        images: {
+          create: p.images.map(([file, alt], idx) => ({
+            url: `/images/${file}`,
+            alt,
+            isPrimary: idx === 0,
+            sortOrder: idx,
+          })),
+        },
       },
     });
-
-    for (const [size, priceEgp] of [
-      [LoafSize.large, p.large],
-      [LoafSize.mini, p.mini],
-    ] as const) {
-      await prisma.productVariant.upsert({
-        where: { productId_size: { productId: product.id, size } },
-        update: { priceEgp },
-        create: { productId: product.id, size, priceEgp },
-      });
-    }
-
-    // Images are positional, so replace wholesale rather than diffing.
-    await prisma.productImage.deleteMany({ where: { productId: product.id } });
-    await prisma.productImage.createMany({
-      data: p.images.map(([file, alt], idx) => ({
-        productId: product.id,
-        url: `/images/${file}`,
-        alt,
-        isPrimary: idx === 0,
-        sortOrder: idx,
-      })),
-    });
+    added++;
   }
+  console.log(
+    `  catalogue: ${added} loaves added, ${PRODUCTS.length - added} already present (left as edited)`,
+  );
 
   // The design shows references in the #1040s, so orders start at 1001 rather
   // than reading as #1. Custom requests share the admin queue and the same
@@ -251,7 +248,7 @@ async function main() {
     console.log("  admin user: skipped (set SEED_ADMIN_EMAIL + SEED_ADMIN_PASSWORD)");
   }
 
-  console.log(`Seeded ${PRODUCTS.length} products, ${PRODUCTS.length * 2} variants.`);
+  console.log("Seed complete.");
 }
 
 main()

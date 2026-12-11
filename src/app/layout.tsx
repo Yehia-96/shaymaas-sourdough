@@ -1,5 +1,7 @@
 import type { Metadata, Viewport } from "next";
 import { Newsreader, Outfit, Noto_Naskh_Arabic, IBM_Plex_Mono } from "next/font/google";
+import { catalogueSummary } from "@/lib/catalogue";
+import { getProducts } from "@/lib/products";
 import { getSettings } from "@/lib/settings";
 import { SITE_URL } from "@/lib/site-url";
 import "./globals.css";
@@ -35,24 +37,31 @@ const plexMono = IBM_Plex_Mono({
   display: "swap",
 });
 
-export const metadata: Metadata = {
-  // Turns the relative OG image path into an absolute URL. Set
-  // NEXT_PUBLIC_SITE_URL in the deployment environment; see lib/site-url.ts
-  // for why it isn't read directly here.
-  metadataBase: new URL(SITE_URL),
-  title: {
-    default: "Shaymaa's Sourdough — naturally better",
-    template: "%s · Shaymaa's Sourdough",
-  },
-  description:
-    "Slow-fermented sourdough, shaped by hand and baked in small batches with no commercial yeast. Six flavours, two sizes, baked to order.",
-  openGraph: {
-    title: "Shaymaa's Sourdough",
-    description: "Slow-fermented sourdough, baked to order. Six flavours, two sizes.",
-    images: ["/images/hero-classic.jpg"],
-    type: "website",
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  // "Six flavours, two sizes", counted from what's on sale so it follows the
+  // admin's edits. Product saves revalidate the whole layout, so this does too.
+  // Null when nothing is on sale, and then simply left out.
+  const summary = catalogueSummary(await getProducts());
+  const lead = "Slow-fermented sourdough, shaped by hand and baked in small batches with no commercial yeast.";
+
+  return {
+    // Turns the relative OG image path into an absolute URL. Set
+    // NEXT_PUBLIC_SITE_URL in the deployment environment; see lib/site-url.ts
+    // for why it isn't read directly here.
+    metadataBase: new URL(SITE_URL),
+    title: {
+      default: "Shaymaa's Sourdough — naturally better",
+      template: "%s · Shaymaa's Sourdough",
+    },
+    description: summary ? `${lead} ${summary}, baked to order.` : `${lead} Baked to order.`,
+    openGraph: {
+      title: "Shaymaa's Sourdough",
+      description: `Slow-fermented sourdough, baked to order.${summary ? ` ${summary}.` : ""}`,
+      images: ["/images/hero-classic.jpg"],
+      type: "website",
+    },
+  };
+}
 
 export const viewport: Viewport = {
   themeColor: "#fff8ee",

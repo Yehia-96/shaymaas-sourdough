@@ -1,6 +1,7 @@
 import type { Route } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import { catalogueSummary } from "@/lib/catalogue";
 import { getProducts } from "@/lib/products";
 import { getSettings } from "@/lib/settings";
 import { ProductCard } from "@/components/site/ProductCard";
@@ -51,6 +52,8 @@ const NOTES: Note[] = [
 
 export default async function HomePage() {
   const [products, settings] = await Promise.all([getProducts(), getSettings()]);
+  // Null when nothing is on sale; the sentence is then left out.
+  const summary = catalogueSummary(products);
 
   return (
     <>
@@ -67,8 +70,8 @@ export default async function HomePage() {
           </h1>
           <p className="mb-3 max-w-[460px] text-[18px] leading-[1.7] text-pretty text-body">
             Slow-fermented for 24–48 hours, shaped by hand, baked in small batches with no
-            commercial yeast. Six flavours, two sizes
-            {SLICING_ENABLED ? ", sliced upon request." : "."}
+            commercial yeast.
+            {summary && ` ${summary}${SLICING_ENABLED ? ", sliced upon request." : "."}`}
           </p>
           <p lang="ar" className="max-w-[460px] text-base leading-[1.9] text-muted">
             مخمّر طبيعياً لمدة ٢٤–٤٨ ساعة · يدوي الصنع · بدون خميرة فورية

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { flavoursPhrase } from "@/lib/catalogue";
 import { formatEgp } from "@/lib/format";
 import { variantFor, type ProductDto } from "@/lib/products";
 
@@ -19,6 +20,10 @@ export function MiniLoafPanel({ products }: { products: ProductDto[] }) {
 
   if (minis.length === 0) return null;
 
+  // "all six flavours" while every loaf comes as a mini; "in four flavours"
+  // once some only come large.
+  const everyLoafHasAMini = minis.length > 1 && minis.length === products.length;
+
   const prices = minis.map((m) => m.variant.priceEgp);
   const from = Math.min(...prices);
   const to = Math.max(...prices);
@@ -34,7 +39,8 @@ export function MiniLoafPanel({ products }: { products: ProductDto[] }) {
           <span className="tabular-nums">{formatEgp(to)}</span> EGP.
         </h2>
         <p className="mb-[10px] text-[17px] leading-[1.7] text-body">
-          400–500 g, all six flavours. The perfect size to taste before ordering a full loaf.
+          400–500 g, {everyLoafHasAMini ? "all" : "in"} {flavoursPhrase(minis.length)}. The
+          perfect size to taste before ordering a full loaf.
         </p>
         <p lang="ar" className="text-base leading-[1.9] text-muted">
           جرّب الميني لوف قبل طلب الرغيف الكبير

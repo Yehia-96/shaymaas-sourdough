@@ -92,8 +92,11 @@ Point your local `.env` at the same `DATABASE_URL` you gave Render, then:
 npm run db:seed
 ```
 
-Idempotent, so it's safe to re-run. It prints the database host it's writing
-to — check that line before going further.
+Safe to re-run. It only adds starting loaves that are missing and leaves
+existing ones alone, so running it again later, for the admin account below,
+can't undo prices, copy or photos the baker has changed at `/admin/products`.
+It prints the database host it's writing to — check that line before going
+further.
 
 Then the admin account, with a **real** password. `SEED_ADMIN_EXPLICIT=yes` is
 required: without it the seed refuses to create a login, so credentials
@@ -147,7 +150,13 @@ curl -sI https://<your-service>.onrender.com/admin | head -3  # 307 → /admin/l
 Then sign in at `/admin/login`, go to `/admin/settings`, and fill in the
 **wallet number** and **InstaPay address**. Until you do, the WhatsApp
 confirmation message can't tell customers where to send money — the dashboard
-shows a warning saying so.
+shows a warning saying so. On the same page, check the **WhatsApp number** and
+the **social media** links that appear in the footer.
+
+Prices, photos and descriptions are at `/admin/products`. Photos uploaded there
+are stored in the database, so they survive redeploys. Add a photo to one loaf
+now to check uploads work through Render's proxy (it should appear within a few
+seconds), then delete it if you don't want it.
 
 Run the API suite against the live site once, from your machine:
 
@@ -191,6 +200,11 @@ locally to generate the migration file, commit it, and the container applies it
 at startup. **Never `db push` against production** — it keeps no record of what
 it did and cannot be rolled back.
 
+The release that added product editing brings one such migration
+(`20261211120000_admin_catalogue_and_socials`: a table for uploaded photos and
+two new social-link columns). It only adds things, and the container applies it
+on its first boot; there's nothing to run by hand.
+
 ---
 
 ## Things that will bite you
@@ -209,9 +223,14 @@ into the standalone output. It's excluded, so the connection string never
 lands in an image layer. Removing that line would bake your database password
 into the image.
 
-**Back up the database.** Neon's free tier has limited history. Orders are the
-one thing here that can't be regenerated — set a reminder to `pg_dump`
-periodically.
+**Back up the database.** Neon's free tier has limited history. Orders, and
+photos uploaded in the admin, are the things here that can't be regenerated —
+set a reminder to `pg_dump` periodically.
+
+**Keep an eye on database size.** Uploaded photos live in Postgres (Render's
+disk doesn't survive a deploy). Each is re-encoded to roughly 100–300 KB, so
+Neon's 0.5 GB free tier holds thousands, but it's worth a glance at Neon's
+usage page now and then.
 
 ---
 

@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import Link from "next/link";
 import { requireAdmin } from "@/lib/auth";
 import { getSettings } from "@/lib/settings";
+import { BackLink } from "@/components/admin/BackLink";
 import { SettingsForm } from "@/components/admin/SettingsForm";
 
 export const metadata: Metadata = {
@@ -17,12 +17,7 @@ export default async function AdminSettingsPage() {
 
   return (
     <div className="bg-admin px-11 pt-10 pb-16 max-md:px-5">
-      <Link
-        href="/admin"
-        className="mb-[22px] inline-flex items-center text-[15px] text-faint no-underline hover:text-accent hover:no-underline max-md:min-h-11"
-      >
-        ← Back to the dashboard
-      </Link>
+      <BackLink href="/admin">← Back to the dashboard</BackLink>
 
       <div className="mx-auto max-w-[860px]">
         <p className="text-xs uppercase tracking-[0.2em] text-sand">Internal</p>
@@ -48,6 +43,8 @@ export default async function AdminSettingsPage() {
             whatsappNumber: settings.whatsappNumber,
             instagramHandle: settings.instagramHandle,
             facebookHandle: settings.facebookHandle,
+            tiktokHandle: settings.tiktokHandle,
+            youtubeHandle: settings.youtubeHandle,
             cityAreaEn: settings.cityAreaEn,
             cityAreaAr: settings.cityAreaAr,
             accentColor: settings.accentColor,

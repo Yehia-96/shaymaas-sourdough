@@ -23,7 +23,9 @@ npm run db:seed         # 6 products, 12 variants, from the printed price list
 npm run dev
 ```
 
-The seed is idempotent — safe to re-run.
+The seed is safe to re-run. It only adds starting loaves that are missing and
+never touches ones that exist, so re-running it (for example to create the admin
+login) can't undo prices, copy or photos edited at `/admin/products`.
 
 > If you drop and re-seed the database, run `npm run build` again before
 > testing. `/` and `/api/products` are prerendered with `revalidate`, so a
@@ -37,16 +39,17 @@ The seed is idempotent — safe to re-run.
 | `npm run typecheck` | `tsc --noEmit` |
 | `npm run db:push` | Sync schema without a migration (use while iterating) |
 | `npm run db:migrate` | Create a migration (use once the schema settles) |
-| `npm run db:seed` | Seed products, variants, images, settings |
+| `npm run db:seed` | Add the starting loaves (if missing), settings and admin login |
 | `npm run db:studio` | Browse the data |
-| `npm run test:api` | 45 integration tests against a running server (writes rows — scratch DB only) |
-| `npm run test:auth` | 31 admin-auth tests, mostly negative; needs `ADMIN_EMAIL` + `ADMIN_PASSWORD` |
+| `npm run db:clear-requests` | Delete all orders/requests/messages and reset references (keeps catalogue) |
+| `npm run test:unit` | Unit tests for the pure rules: product form, photo processing, social links, basket refresh (no server or database) |
+| `npm run test:api` | 47 integration tests against a running server (writes rows — scratch DB only) |
+| `npm run test:auth` | 54 admin-auth tests, mostly negative (none store anything); needs `ADMIN_EMAIL` + `ADMIN_PASSWORD` |
 
 > `test:auth` skips one check against `next dev`: the dev server embeds
 > server-side data in the RSC payload that a production build never emits, so
 > "does the dashboard leak phone numbers" is only meaningful against
 > `npm run build && npm start`. Run it there before shipping.
-| `npm run db:clear-requests` | Delete all orders/requests/messages and reset references (keeps catalogue) |
 
 **Deploying:** see [DEPLOY.md](DEPLOY.md) — a free Oracle Cloud VM + Neon +
 Cloudflare, via Docker and Caddy. Migrations are baselined (`0_init` is
@@ -87,6 +90,16 @@ Clicking a reference opens the detail view — `/admin/orders/[id]` or
 `/admin/custom/[id]` — which is the only place a full phone number appears and
 the only way to reach a customer.
 
+**Products** at `/admin/products`: the baker changes prices, takes a size off
+sale, hides or shows a loaf, edits the English and Arabic names, descriptions
+and ingredients, adds new loaves, and manages each loaf's photos (upload,
+delete, reorder, choose the main one, describe it for screen readers). Changes
+show on the site straight away.
+
+**Settings** at `/admin/settings`, including the WhatsApp number and the
+Instagram, Facebook, TikTok and YouTube profiles shown in the footer and on the
+contact page.
+
 Seed an account with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env`,
 then `npm run db:seed`.
 
@@ -96,20 +109,29 @@ then `npm run db:seed`.
 
 ```
 prisma/schema.prisma     domain model, with v2 delivery notes
-prisma/seed.ts           products + prices, transcribed from the printed list
+prisma/seed.ts           starting products + prices, transcribed from the printed list
 src/app/(site)/          customer routes + their chrome (group, not a URL segment)
-src/app/admin/           dashboard, order + custom request detail, settings, login
+src/app/admin/           dashboard, order + custom request detail, products, settings, login
 src/app/api/             public endpoints and admin login/logout
+src/app/api/product-photos/  admin photo uploads (outside the middleware on purpose)
+src/app/media/           photos uploaded in the admin, served from the database
 src/components/basket/   client-side basket (localStorage)
-src/components/admin/    login form, queue table, custom request actions
+src/components/admin/    login form, queue table, product + photo editors, settings form
 src/components/forms/    contact + custom order forms, shared submit hook
 src/components/order/    checkout — lines, details form, summary, confirmation
 src/components/product/  product page — gallery, size/slicing/quantity picker
 src/components/site/     header, footer, cards, stepper, sticky bar
 src/lib/                 db, auth, password, admin, pricing, validation, phone, dates
+src/lib/catalogue.ts     product form rules, slugs, photo order, flavour count copy
+src/lib/images.ts        photo checks and re-encoding (sharp), one photo at a time
+src/lib/product-photos.ts  stores an uploaded photo against its loaf
+src/lib/same-origin.ts   refuses admin uploads sent from other websites
+src/lib/errors.ts        one-line error summaries for the server log
+src/lib/socials.ts       turns a pasted profile link or @username into a safe link
+src/lib/basket-sync.ts   refreshes a stored basket against the live catalogue
 src/lib/features.ts      flags for things hidden but not deleted (slicing)
 src/middleware.ts        first gate on /admin (presence check only)
-tests/                   api + admin-auth integration tests
+tests/                   api + admin-auth integration tests; tests/unit for the pure rules
 design/                  the client's originals + the handoff bundle
 ```
 
@@ -167,6 +189,36 @@ as `+201XXXXXXXXX`. See `src/lib/phone.ts`.
 days, cut-off, payment destinations, WhatsApp number, socials, city, and the
 accent colour. No database client needed.
 
+**The catalogue is edited at `/admin/products`, and the database is the source
+of truth.** The seed only creates the starting loaves, so it can be re-run
+without undoing the baker's edits. A size that isn't on sale disappears from
+the site; a hidden loaf disappears entirely but is never deleted, because past
+orders point at it. A loaf can't be shown with no size on sale. Copy that
+mentions the range ("Six flavours, two sizes") is counted from what's on sale.
+
+**Price changes reach baskets that are already open.** A basket in
+localStorage carries a snapshot of each loaf's name, price and photo. When a
+page loads, the snapshot is refreshed from the live catalogue, and loaves that
+are no longer on sale are taken out with a note at checkout saying so. The
+server reprices every order regardless; this just keeps what the customer sees
+honest. See `src/lib/basket-sync.ts`.
+
+**Uploaded photos are stored in Postgres, not on disk.** Render's disk is wiped
+on every deploy, so a file saved there would vanish. Each upload is checked
+(JPEG, PNG, WebP or HEIF, at most 8 MB), turned upright, scaled to at most
+1600px, re-encoded as JPEG and stripped of metadata such as phone GPS, which
+usually leaves 100–300 KB. It's served from `/media/<random id>` with a
+year-long immutable cache; `next/image` makes the resized copies, so the
+database is rarely read. The admin's browser shrinks the photo before
+uploading, which keeps uploads quick on a phone. At up to 8 photos a loaf,
+Neon's 0.5 GB free tier has room for thousands.
+
+**Social links accept whatever the baker pastes.** A profile link copied from
+the app (tracking parameters and all) or a bare `@username` both work. Only the
+username or page path is stored, and the link is rebuilt on the platform's own
+`https://` domain when shown, so the field can't be turned into a link to
+anywhere else. Leave a box empty to hide that link. See `src/lib/socials.ts`.
+
 **Unanswered client questions live in `SiteSettings`**, not in the markup, and
 render as the design's orange `[TBC]` marker while blank. Nothing about lead
 time, bake days, payment or location is hard-coded. Verified: filling in a
@@ -220,6 +272,15 @@ at all. Anyone hand-crafting a cookie gets past it and is stopped by
 `requireAdmin()`, which every admin page and Server Action calls. There are
 tests for exactly this — forged cookies must not open the dashboard.
 
+**Photo uploads have their own route, outside the middleware.** They go to
+`/api/product-photos/[id]`, which checks the session (and the declared size,
+when there is one) before reading anything, then reads no more than the size
+limit even when no size is declared. A Server Action reads its whole request first (and
+its size limit covers every page), and Next.js reads the whole request for
+anything the middleware covers, so either would read megabytes from anyone.
+The middleware's buffer is capped at 1 MB (`next.config.ts`); nothing else in
+the admin sends more than a few KB.
+
 **Login lockout counts failures only, and a success clears it.** Counting every
 attempt would lock out someone who legitimately signs in a few times in an
 afternoon, which is useless against an attacker (who only ever fails) and
@@ -262,18 +323,23 @@ Carried over from the handoff, plus what building it surfaced:
       one instance.** Per-process counters mean N instances allow N× the
       attempts, and a restart clears every lockout.
 - [ ] **Product copy sign-off.** Only Double Chocolate has real client copy;
-      the other five descriptions in `prisma/seed.ts` are marked `copyApproved: false`.
+      the other five descriptions in `prisma/seed.ts` are marked
+      `copyApproved: false`. The baker can now rewrite them at `/admin/products`.
 - [ ] **Two missing photos** — Cheese and Sun-dried Tomato & Cheese are
       standing in with other loaves. Four of the six products also have only
       one photo, so their product page shows no thumbnail strip; the design
-      expects four.
+      expects four. All of this can now be fixed at `/admin/products`, with no
+      deploy.
 - [ ] **Settle the accent.** Design tokens say terracotta `#b4643c`; the
       prototype's own prop default was already olive-gold `#8a6b3d`. Change it
       in `SiteSettings.accentColor` — no deploy needed.
 - [ ] **Answer the `[TBC]`s at `/admin/settings`**: bake days, order cut-off,
       minimum order, payment note, WhatsApp number, city/area — and the wallet
       number / InstaPay address, without which the confirmation message can't
-      tell customers where to send money.
+      tell customers where to send money. Check the social profiles there too:
+      Instagram and Facebook start as `@shaymaas.sourdough`, taken from the
+      design handoff, and Facebook in particular may live at a different
+      address.
 - [ ] **Wire the notifier.** `NOTIFY_WEBHOOK_URL` unset just logs to the
       console. See `src/lib/notify.ts`.
 - [ ] **Mobile design.** Never designed; the CSS has holding rules only. The

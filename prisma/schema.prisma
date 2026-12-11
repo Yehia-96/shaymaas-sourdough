@@ -63,14 +63,47 @@ model ProductVariant {
 model ProductImage {
   id        String  @id @default(cuid())
   productId String
+  // "/images/…" for the photography shipped in /public, "/media/<upload id>"
+  // for photos uploaded through the admin.
   url       String
   alt       String
+  // Kept equal to "sortOrder is 0" by the admin: the cards show the primary
+  // photo and the product page leads with the first, so they must agree.
   isPrimary Boolean @default(false)
   sortOrder Int     @default(0)
+
+  // The stored file, for admin uploads only.
+  upload ImageUpload?
 
   product Product @relation(fields: [productId], references: [id], onDelete: Cascade)
 
   @@index([productId, sortOrder])
+}
+
+/// The bytes of a photo uploaded from the admin, served at /media/<id>.
+///
+/// In Postgres rather than on disk because the host's filesystem is wiped on
+/// every deploy. Uploads are re-encoded to a ~1600px JPEG first (see
+/// src/lib/images.ts), so each row is a couple of hundred KB.
+///
+/// The id is random and never reused, which is what lets /media serve these
+/// with a year-long immutable cache: replacing a photo means a new id.
+///
+/// Belongs to its ProductImage and cascades from it, so deleting a photo, or
+/// the loaf it's on, deletes the bytes too: nothing can be left behind
+/// quietly using up the database's storage.
+model ImageUpload {
+  id       String @id
+  mimeType String
+  width    Int
+  height   Int
+  byteSize Int
+  data     Bytes
+
+  productImageId String       @unique
+  productImage   ProductImage @relation(fields: [productImageId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
 }
 
 // ---------------------------------------------------------------------------
@@ -114,11 +147,11 @@ model Order {
 
   customerName  String
   customerPhone String // stored E.164, e.g. +201001234567
-  wantedDate    DateTime @db.Date
-  slicing       Slicing  @default(whole)
-  notes         String?  @db.Text
+  wantedDate    DateTime    @db.Date
+  slicing       Slicing     @default(whole)
+  notes         String?     @db.Text
   status        OrderStatus @default(new)
-  locale        Locale   @default(en)
+  locale        Locale      @default(en)
 
   // Totals are always recomputed server-side from the items; the client's
   // number is ignored. Kept as two fields so v2 can add deliveryFeeEgp
@@ -146,11 +179,11 @@ model OrderItem {
   orderId          String
   productVariantId String
 
-  quantity Int
+  quantity     Int
   // Price snapshot at submission time, so later price edits don't rewrite
   // order history.
-  unitPriceEgp  Int
-  lineTotalEgp  Int
+  unitPriceEgp Int
+  lineTotalEgp Int
 
   order   Order          @relation(fields: [orderId], references: [id], onDelete: Cascade)
   variant ProductVariant @relation(fields: [productVariantId], references: [id], onDelete: Restrict)
@@ -190,12 +223,12 @@ model CustomRequest {
   name       String
   phone      String // E.164
   occasion   Occasion
-  dateNeeded DateTime @db.Date
-  message    String   @db.Text
+  dateNeeded DateTime            @db.Date
+  message    String              @db.Text
   status     CustomRequestStatus @default(new)
   // Null until the baker prices it — the dashboard shows "quote" meanwhile.
   quoteEgp   Int?
-  locale     Locale @default(en)
+  locale     Locale              @default(en)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -263,24 +296,29 @@ model Session {
 model SiteSettings {
   id String @id @default("singleton")
 
-  leadTimeHours   Int    @default(48)
-  minOrderEgp     Int? // null = no minimum
-  bakeDaysEn      String @default("")
-  bakeDaysAr      String @default("")
-  orderCutOffEn   String @default("")
-  orderCutOffAr   String @default("")
-  paymentNoteEn   String @default("")
-  paymentNoteAr   String @default("")
+  leadTimeHours Int    @default(48)
+  minOrderEgp   Int? // null = no minimum
+  bakeDaysEn    String @default("")
+  bakeDaysAr    String @default("")
+  orderCutOffEn String @default("")
+  orderCutOffAr String @default("")
+  paymentNoteEn String @default("")
+  paymentNoteAr String @default("")
 
   // Where customers send payment to confirm an order. These go into the
   // WhatsApp confirmation message, so they must be exactly what Shaymaa wants
   // a customer to read — a mobile wallet number and/or an InstaPay address.
   // Either can be left blank; the message only lists the ones that are set.
-  walletNumber   String @default("")
-  instapayHandle String @default("")
+  walletNumber    String @default("")
+  instapayHandle  String @default("")
   whatsappNumber  String @default("")
+  // Social profiles, each stored as the part of the link that identifies the
+  // account (usually the bare username) and blank when not used. Parsed and
+  // turned back into links by src/lib/socials.ts.
   instagramHandle String @default("shaymaas.sourdough")
   facebookHandle  String @default("shaymaas.sourdough")
+  tiktokHandle    String @default("")
+  youtubeHandle   String @default("")
   cityAreaEn      String @default("")
   cityAreaAr      String @default("")
 

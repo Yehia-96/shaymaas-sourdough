@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { sizesLabel } from "@/lib/catalogue";
 import { getProduct, getProducts, primaryImage } from "@/lib/products";
 import { Gallery } from "@/components/product/Gallery";
 import { Picker } from "@/components/product/Picker";
@@ -29,13 +30,18 @@ export async function generateMetadata({
   const product = await getProduct(slug);
   if (!product) return { title: "Not found" };
 
+  // A loaf added in the admin may have no English description or photo yet:
+  // leave the description to the site default, and share the hero photo.
+  const description = product.descriptionEn || undefined;
+  const photo = primaryImage(product)?.url ?? "/images/hero-classic.jpg";
+
   return {
     title: product.nameEn,
-    description: product.descriptionEn,
+    ...(description && { description }),
     openGraph: {
       title: product.nameEn,
-      description: product.descriptionEn,
-      images: product.images.slice(0, 1).map((i) => i.url),
+      ...(description && { description }),
+      images: [photo],
     },
   };
 }
@@ -68,7 +74,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
         <div>
           <p className="text-[13px] font-medium uppercase tracking-[0.18em] text-accent">
-            Large &amp; mini{SLICING_ENABLED && " · sliced on request"}
+            {sizesLabel(product.variants.map((v) => v.size))}
+            {SLICING_ENABLED && " · sliced on request"}
           </p>
           <h1 className="mt-[14px] mb-[6px] font-serif text-[50px] font-normal leading-[1.08] text-ink max-md:text-[34px]">
             {product.nameEn}
@@ -76,12 +83,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           <p lang="ar" className="text-xl text-muted">
             {product.nameAr}
           </p>
-          <p className="mt-5 max-w-[480px] text-[17px] leading-[1.75] text-pretty text-body">
-            {product.descriptionEn}
-          </p>
-          <p lang="ar" className="mt-3 max-w-[480px] text-base leading-[1.9] text-muted">
-            {product.descriptionAr}
-          </p>
+          {product.descriptionEn && (
+            <p className="mt-5 max-w-[480px] text-[17px] leading-[1.75] text-pretty text-body">
+              {product.descriptionEn}
+            </p>
+          )}
+          {product.descriptionAr && (
+            <p lang="ar" className="mt-3 max-w-[480px] text-base leading-[1.9] text-muted">
+              {product.descriptionAr}
+            </p>
+          )}
 
           <Picker
             product={{ slug: product.slug, nameEn: product.nameEn, nameAr: product.nameAr }}
@@ -90,13 +101,17 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
           />
 
           <div className="mt-[34px] grid grid-cols-2 gap-[14px] text-[15px] text-body max-sm:grid-cols-1">
-            <div className="rounded-tile bg-panel p-4">
-              <b className="mb-1 block font-medium text-ink">Ingredients</b>
-              {product.ingredientsEn}
-              <span lang="ar" className="mt-2 block text-muted">
-                {product.ingredientsAr}
-              </span>
-            </div>
+            {(product.ingredientsEn || product.ingredientsAr) && (
+              <div className="rounded-tile bg-panel p-4">
+                <b className="mb-1 block font-medium text-ink">Ingredients</b>
+                {product.ingredientsEn}
+                {product.ingredientsAr && (
+                  <span lang="ar" className="mt-2 block text-muted">
+                    {product.ingredientsAr}
+                  </span>
+                )}
+              </div>
+            )}
             <div className="rounded-tile bg-panel p-4">
               <b className="mb-1 block font-medium text-ink">Keeping</b>
               {KEEPING}

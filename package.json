@@ -13,6 +13,7 @@
     "typecheck": "tsc --noEmit",
     "test:api": "node tests/api.mjs",
     "test:auth": "node tests/admin-auth.mjs",
+    "test:unit": "tsx --conditions=react-server --test \"tests/unit/*.test.ts\"",
     "db:clear-requests": "tsx prisma/clear-requests.ts",
     "admin:set-password": "tsx prisma/set-admin-password.ts",
     "db:push": "prisma db push",
@@ -27,6 +28,7 @@
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "server-only": "^0.0.1",
+    "sharp": "^0.34.5",
     "zod": "^3.25.76"
   },
   "devDependencies": {

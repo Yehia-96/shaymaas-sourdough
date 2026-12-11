@@ -10,12 +10,15 @@ export function Field({
   id,
   label,
   error,
+  hint,
   className = "",
   children,
 }: {
   id: string;
   label: string;
   error?: string;
+  /** Short guidance under the control, announced with it. */
+  hint?: string;
   className?: string;
   children: (props: {
     id: string;
@@ -25,6 +28,8 @@ export function Field({
   }) => React.ReactNode;
 }) {
   const errorId = `${id}-error`;
+  const hintId = `${id}-hint`;
+  const describedBy = [error ? errorId : null, hint ? hintId : null].filter(Boolean).join(" ");
 
   const control =
     "mt-[7px] block w-full rounded-input border bg-page px-[15px] py-[13px] font-sans text-base text-ink " +
@@ -37,9 +42,14 @@ export function Field({
       {children({
         id,
         "aria-invalid": error ? true : undefined,
-        "aria-describedby": error ? errorId : undefined,
+        "aria-describedby": describedBy || undefined,
         className: control,
       })}
+      {hint && (
+        <span id={hintId} className="mt-[6px] block text-[13px] leading-[1.5] text-faint">
+          {hint}
+        </span>
+      )}
       {error && (
         <span id={errorId} role="alert" className="mt-[6px] block text-[13px] text-accent">
           {error}

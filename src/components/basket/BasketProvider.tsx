@@ -1,7 +1,7 @@
 "use client";
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { LoafSize } from "@prisma/client";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { reconcileBasket, type BasketLine, type CatalogueVariant } from "@/lib/basket-sync";
 
 /**
  * The basket is keyed by ProductVariant (product × size), not by product.
@@ -16,18 +16,14 @@ import type { LoafSize } from "@prisma/client";
  * render without refetching. Money shown here is indicative only — the server
  * reprices every submission from the database and ignores whatever the client
  * calculated.
+ *
+ * Because the baker can change prices and photos from the admin, a stored
+ * basket is reconciled against the live catalogue when it loads: snapshots are
+ * refreshed and loaves no longer on sale are taken out (and reported, so the
+ * checkout can say so). See `src/lib/basket-sync.ts`.
  */
 
-export type BasketLine = {
-  variantId: string;
-  productSlug: string;
-  nameEn: string;
-  nameAr: string;
-  size: LoafSize;
-  priceEgp: number;
-  imageUrl: string;
-  quantity: number;
-};
+export type { BasketLine, CatalogueVariant };
 
 export type BasketSnapshot = Omit<BasketLine, "quantity">;
 
@@ -54,6 +50,9 @@ type BasketContextValue = {
   adjust: (variant: BasketSnapshot, delta: number) => void;
   remove: (variantId: string) => void;
   clear: () => void;
+  /** Lines taken out on load because those loaves are no longer on sale. */
+  unavailable: BasketLine[];
+  dismissUnavailable: () => void;
 };
 
 const BasketContext = createContext<BasketContextValue | null>(null);
@@ -83,17 +82,35 @@ function load(): BasketLine[] {
   }
 }
 
-export function BasketProvider({ children }: { children: React.ReactNode }) {
+export function BasketProvider({
+  children,
+  catalogue,
+}: {
+  children: React.ReactNode;
+  /** Every variant on sale, as the page was rendered. Omit to skip reconciling. */
+  catalogue?: CatalogueVariant[];
+}) {
   const [lines, setLines] = useState<BasketLine[]>([]);
   const [slicing, setSlicingState] = useState<Slicing>("whole");
   const [ready, setReady] = useState(false);
+  const [unavailable, setUnavailable] = useState<BasketLine[]>([]);
+
+  // Reconciled once, against the catalogue the first page was rendered with.
+  const initialCatalogue = useRef(catalogue);
 
   // Read after mount: server and first client render must match, and
   // localStorage doesn't exist on the server.
   useEffect(() => {
-    setLines(load());
-    const stored = window.localStorage.getItem(SLICING_KEY);
-    if (stored === "whole" || stored === "sliced") setSlicingState(stored);
+    const stored = load();
+    if (initialCatalogue.current) {
+      const result = reconcileBasket(stored, initialCatalogue.current);
+      setLines(result.lines);
+      setUnavailable(result.dropped);
+    } else {
+      setLines(stored);
+    }
+    const storedSlicing = window.localStorage.getItem(SLICING_KEY);
+    if (storedSlicing === "whole" || storedSlicing === "sliced") setSlicingState(storedSlicing);
     setReady(true);
   }, []);
 
@@ -144,6 +161,8 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
 
   const clear = useCallback(() => setLines([]), []);
 
+  const dismissUnavailable = useCallback(() => setUnavailable([]), []);
+
   const value = useMemo<BasketContextValue>(() => {
     const quantities = new Map(lines.map((l) => [l.variantId, l.quantity]));
     return {
@@ -158,8 +177,10 @@ export function BasketProvider({ children }: { children: React.ReactNode }) {
       adjust,
       remove,
       clear,
+      unavailable,
+      dismissUnavailable,
     };
-  }, [lines, ready, slicing, setSlicing, setQuantity, adjust, remove, clear]);
+  }, [lines, ready, slicing, setSlicing, setQuantity, adjust, remove, clear, unavailable, dismissUnavailable]);
 
   return <BasketContext.Provider value={value}>{children}</BasketContext.Provider>;
 }

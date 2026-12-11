@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { getSettings } from "@/lib/settings";
+import { socialLinks } from "@/lib/socials";
 import { earliestWantedDate, MAX_DAYS_AHEAD, latestWantedDate } from "@/lib/dates";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,10 @@ export async function GET() {
     whatsappNumber: s.whatsappNumber,
     instagramHandle: s.instagramHandle,
     facebookHandle: s.facebookHandle,
+    tiktokHandle: s.tiktokHandle,
+    youtubeHandle: s.youtubeHandle,
+    // Ready-made links for every profile that's filled in, in display order.
+    socials: socialLinks(s).map(({ platform, url, label }) => ({ platform, url, label })),
     accentColor: s.accentColor,
     // Saves every client re-deriving the lead-time arithmetic for date inputs.
     orderWindow: {

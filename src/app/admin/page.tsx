@@ -58,8 +58,12 @@ export default async function AdminDashboardPage({
           <p className="text-xs uppercase tracking-[0.2em] text-sand">Internal · order requests</p>
           <h1 className="mt-2 font-serif text-[42px] font-normal text-ink">Bakery dashboard</h1>
         </div>
-        <div className="flex items-center gap-2 text-[15px] text-muted">
+        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[15px] text-muted">
           <span>Signed in as {admin.displayName}</span>
+          <span aria-hidden>·</span>
+          <Link href="/admin/products" className="text-accent">
+            products
+          </Link>
           <span aria-hidden>·</span>
           <Link href="/admin/settings" className="text-accent">
             settings

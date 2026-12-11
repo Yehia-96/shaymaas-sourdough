@@ -8,6 +8,9 @@
  *   npm run dev                                          # terminal 1
  *   ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run test:auth      # terminal 2
  */
+import http from "node:http";
+import https from "node:https";
+
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3000";
 const EMAIL = process.env.ADMIN_EMAIL;
 const PASSWORD = process.env.ADMIN_PASSWORD;
@@ -60,6 +63,121 @@ const login = (body, addr = ip()) =>
     redirect: "manual",
   });
 
+/** POSTs a would-be photo to the upload route for a loaf. */
+const uploadPhoto = (productId, { bytes = new Uint8Array([0xff, 0xd8, 0xff]), name = "test.jpg", headers = {} } = {}) => {
+  const form = new FormData();
+  form.set("photo", new Blob([bytes], { type: "image/jpeg" }), name);
+  return fetch(`${BASE}/api/product-photos/${encodeURIComponent(productId)}`, {
+    method: "POST",
+    body: form,
+    headers,
+    redirect: "manual",
+  });
+};
+
+/**
+ * Announces a 20 MB upload but sends only a few bytes, then waits. A server
+ * that answers is refusing on the declared size, before reading the body.
+ */
+function oversizedUpload(productId, cookie) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(`${BASE}/api/product-photos/${encodeURIComponent(productId)}`);
+    const client = url.protocol === "https:" ? https : http;
+    let settled = false;
+    const request = client.request(
+      url,
+      {
+        method: "POST",
+        headers: {
+          cookie,
+          "content-type": "multipart/form-data; boundary=x",
+          "content-length": String(20 * 1024 * 1024),
+        },
+      },
+      (response) => {
+        settled = true;
+        response.resume();
+        resolve(response.statusCode);
+        request.destroy();
+      },
+    );
+    request.setTimeout(10_000, () => {
+      if (!settled) reject(new Error("no answer: the server waited for the whole body"));
+      request.destroy();
+    });
+    request.on("error", (error) => {
+      if (!settled) reject(error);
+    });
+    request.write("--x" + String.fromCharCode(13, 10));
+  });
+}
+
+const CRLF = String.fromCharCode(13, 10);
+// As long as a browser's: Node's form parser refuses very short boundaries.
+const BOUNDARY = "----shaymaas-test-boundary-5d8f2a";
+
+/** A multipart body with one file in the "photo" field, as a browser sends it. */
+function multipartBody(fileBytes, name = "test.jpg") {
+  const head = `--${BOUNDARY}${CRLF}Content-Disposition: form-data; name="photo"; filename="${name}"${CRLF}Content-Type: image/jpeg${CRLF}${CRLF}`;
+  return Buffer.concat([Buffer.from(head), Buffer.from(fileBytes), Buffer.from(`${CRLF}--${BOUNDARY}--${CRLF}`)]);
+}
+
+/**
+ * Sends an upload in chunks with no declared size, as a proxy may pass one
+ * on. Resolves to the status code (or "reset" if the server hung up instead)
+ * and how much of the body had gone out by then.
+ */
+function chunkedUpload(productId, cookie, body) {
+  return new Promise((resolve, reject) => {
+    const url = new URL(`${BASE}/api/product-photos/${encodeURIComponent(productId)}`);
+    const client = url.protocol === "https:" ? https : http;
+    let sent = 0;
+    let settled = false;
+    const finish = (status) => {
+      if (settled) return;
+      settled = true;
+      resolve({ status, sent });
+    };
+    const request = client.request(
+      url,
+      {
+        method: "POST",
+        headers: { cookie, "content-type": `multipart/form-data; boundary=${BOUNDARY}`, "transfer-encoding": "chunked" },
+      },
+      (response) => {
+        response.resume();
+        finish(response.statusCode);
+      },
+    );
+    request.setTimeout(30_000, () => {
+      if (!settled) reject(new Error("no answer"));
+      request.destroy();
+    });
+    request.on("error", () => finish("reset"));
+
+    const CHUNK = 64 * 1024;
+    (async () => {
+      for (let offset = 0; offset < body.length && !settled; offset += CHUNK) {
+        const piece = body.subarray(offset, offset + CHUNK);
+        const flowing = request.write(piece);
+        sent += piece.length;
+        if (!flowing) {
+          await new Promise((resume) => {
+            const go = () => {
+              request.off("drain", go);
+              request.off("close", go);
+              resume();
+            };
+            request.once("drain", go);
+            request.once("close", go);
+          });
+        }
+      }
+      if (!settled) request.end();
+    })();
+  });
+}
+
 function cookieFrom(response) {
   const raw = response.headers.getSetCookie?.() ?? [];
   const found = raw.find((c) => c.startsWith("shaymaas_admin="));
@@ -67,7 +185,13 @@ function cookieFrom(response) {
 }
 
 // --- unauthenticated access ------------------------------------------------
-for (const path of ["/admin", "/admin?tab=new"]) {
+for (const path of [
+  "/admin",
+  "/admin?tab=new",
+  "/admin/settings",
+  "/admin/products",
+  "/admin/products/new",
+]) {
   const r = await fetch(`${BASE}${path}`, { redirect: "manual" });
   const location = r.headers.get("location") ?? "";
   check(
@@ -79,6 +203,9 @@ for (const path of ["/admin", "/admin?tab=new"]) {
 
 const noAuthApi = await fetch(`${BASE}/api/admin/orders`, { redirect: "manual" });
 check("Admin API returns 401 when signed out", noAuthApi.status === 401, String(noAuthApi.status));
+
+const noAuthUpload = await uploadPhoto("any-loaf");
+check("Photo upload returns 401 when signed out", noAuthUpload.status === 401, String(noAuthUpload.status));
 
 // --- forged / junk cookies -------------------------------------------------
 // The middleware only checks that a cookie exists, so these get past it. What
@@ -98,6 +225,39 @@ for (const [label, value] of [
     `Forged cookie (${label}) does not grant access`,
     r.status >= 300 && r.status < 400 && location.includes("/admin/login"),
     `${r.status} -> ${location}`,
+  );
+}
+
+for (const path of ["/admin/products", "/admin/products/new", "/admin/settings"]) {
+  const r = await fetch(`${BASE}${path}`, {
+    headers: { cookie: "shaymaas_admin=totally-made-up-token" },
+    redirect: "manual",
+  });
+  const location = r.headers.get("location") ?? "";
+  check(
+    `Forged cookie does not open ${path}`,
+    r.status >= 300 && r.status < 400 && location.includes("/admin/login"),
+    `${r.status} -> ${location}`,
+  );
+}
+
+// The upload route is outside the middleware on purpose, and checks the
+// session itself.
+const forgedUpload = await uploadPhoto("any-loaf", { headers: { cookie: "shaymaas_admin=totally-made-up-token" } });
+check("Forged cookie cannot upload a photo", forgedUpload.status === 401, String(forgedUpload.status));
+
+// --- uploaded photos -------------------------------------------------------
+// Public (they're the product photos), but only by exact random id.
+for (const [label, id] of [
+  ["malformed id", "..%2F..%2Fetc%2Fpasswd"],
+  ["too short", "abc"],
+  ["well-formed but unknown", "AbCdEfGhIjKlMnOpQrStUv"],
+]) {
+  const r = await fetch(`${BASE}/media/${id}`, { redirect: "manual" });
+  check(
+    `GET /media (${label}) is a plain 404`,
+    r.status === 404 && !(r.headers.get("content-type") ?? "").startsWith("image/"),
+    `${r.status} ${r.headers.get("content-type")}`,
   );
 }
 
@@ -156,6 +316,93 @@ if (isDevServer) {
     "an unmasked E.164 number appeared in the HTML",
   );
 }
+
+const productsPage = await fetch(`${BASE}/admin/products`, { headers: { cookie }, redirect: "manual" });
+const productsHtml = await productsPage.text();
+check(
+  "Products page loads with a valid session",
+  productsPage.status === 200 && productsHtml.includes("Add a loaf"),
+  String(productsPage.status),
+);
+
+// Photo upload refusals. None of these may store anything, so this suite
+// stays safe to run against a live site.
+const loafId = productsHtml.match(/href="\/admin\/products\/(?!new")([^"/?]+)"/)?.[1];
+if (!loafId) {
+  check("Found a loaf to try photo uploads against", false, "no product links on /admin/products");
+} else {
+  const crossSite = await uploadPhoto(loafId, { headers: { cookie, origin: "https://evil.example" } });
+  check("Photo upload from another website is refused", crossSite.status === 403, String(crossSite.status));
+
+  const notAPhoto = await uploadPhoto(loafId, {
+    bytes: new TextEncoder().encode("just some text, not a photo"),
+    name: "notes.jpg",
+    headers: { cookie },
+  });
+  const notAPhotoBody = await notAPhoto.json().catch(() => ({}));
+  check(
+    "A file that isn't a photo is refused with a message the baker can act on",
+    notAPhoto.status === 422 && /JPEG, PNG or WebP/.test(notAPhotoBody.error ?? ""),
+    `${notAPhoto.status} ${JSON.stringify(notAPhotoBody)}`,
+  );
+
+  const unknownLoaf = await uploadPhoto("no-such-loaf", { headers: { cookie } });
+  check("Uploading to a loaf that doesn't exist is a 404", unknownLoaf.status === 404, String(unknownLoaf.status));
+
+  const oversized = await oversizedUpload(loafId, cookie).catch((error) => error.message);
+  check("An oversized upload is refused before it's read", oversized === 413, String(oversized));
+
+  const fetchMetadata = await uploadPhoto(loafId, { headers: { cookie, "sec-fetch-site": "cross-site" } });
+  check(
+    "An upload the browser marks as cross-site is refused",
+    fetchMetadata.status === 403,
+    String(fetchMetadata.status),
+  );
+
+  const notAForm = await fetch(`${BASE}/api/product-photos/${encodeURIComponent(loafId)}`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json" },
+    body: JSON.stringify({ photo: "not really" }),
+  });
+  check("An upload that isn't a form is refused", notAForm.status === 415, String(notAForm.status));
+
+  // Without a declared size, the body is still read, up to the limit.
+  const smallChunked = await chunkedUpload(
+    loafId,
+    cookie,
+    multipartBody(new TextEncoder().encode("just some text, not a photo"), "notes.jpg"),
+  ).catch((error) => ({ status: error.message, sent: 0 }));
+  check(
+    "An upload sent in chunks, with no declared size, is still read and checked",
+    smallChunked.status === 422,
+    JSON.stringify(smallChunked),
+  );
+
+  const hugeBody = multipartBody(new Uint8Array(32 * 1024 * 1024));
+  const hugeChunked = await chunkedUpload(loafId, cookie, hugeBody).catch((error) => ({ status: error.message, sent: 0 }));
+  check(
+    "An oversized upload with no declared size is cut off at the limit, not read to the end",
+    (hugeChunked.status === 413 || hugeChunked.status === "reset") && hugeChunked.sent < hugeBody.length,
+    `${JSON.stringify(hugeChunked)} of ${hugeBody.length}`,
+  );
+}
+
+const newProductPage = await fetch(`${BASE}/admin/products/new`, { headers: { cookie }, redirect: "manual" });
+check("Add-a-loaf page loads with a valid session", newProductPage.status === 200, String(newProductPage.status));
+
+const missingProduct = await fetch(`${BASE}/admin/products/no-such-loaf`, {
+  headers: { cookie },
+  redirect: "manual",
+});
+check("Editing a loaf that doesn't exist is a 404", missingProduct.status === 404, String(missingProduct.status));
+
+const settingsPage = await fetch(`${BASE}/admin/settings`, { headers: { cookie }, redirect: "manual" });
+const settingsHtml = await settingsPage.text();
+check(
+  "Settings page has the social media section",
+  settingsPage.status === 200 && settingsHtml.includes("Social media") && settingsHtml.includes("tiktokHandle"),
+  String(settingsPage.status),
+);
 
 const loginWhileIn = await fetch(`${BASE}/admin/login`, { headers: { cookie }, redirect: "manual" });
 check(

@@ -41,6 +41,39 @@ function uuidV4(): string {
   });
 }
 
+/**
+ * Shown when loaves in a saved basket have since been taken off sale — they're
+ * removed on load, and quietly losing them would look like a bug.
+ */
+function UnavailableNotice() {
+  const { unavailable, dismissUnavailable } = useBasket();
+  if (unavailable.length === 0) return null;
+
+  const names = unavailable.map((line) =>
+    line.nameEn ? `${line.size === "mini" ? "Mini " : ""}${line.nameEn}` : "A loaf",
+  );
+  const one = names.length === 1;
+
+  return (
+    <div
+      role="status"
+      className="mb-6 flex items-start justify-between gap-4 rounded-tile-sm bg-status-new-bg px-5 py-4 text-[15px] leading-[1.6] text-status-new-fg"
+    >
+      <p>
+        {names.join(", ")} {one ? "is" : "are"} no longer available, so we&rsquo;ve taken{" "}
+        {one ? "it" : "them"} out of your basket.
+      </p>
+      <button
+        type="button"
+        onClick={dismissUnavailable}
+        className="shrink-0 underline-offset-2 hover:underline max-md:min-h-11"
+      >
+        OK
+      </button>
+    </div>
+  );
+}
+
 export function Checkout({
   leadTimeHours,
   orderWindow,
@@ -209,6 +242,9 @@ export function Checkout({
   if (ready && count === 0) {
     return (
       <div className="mx-auto max-w-xl px-11 py-20 text-center max-md:px-5">
+        <div className="text-left">
+          <UnavailableNotice />
+        </div>
         <h1 className="font-serif text-section font-normal text-ink">Your basket is empty</h1>
         <p lang="ar" className="mt-2 text-xl text-faint">
           سلة الطلبات فارغة
@@ -242,6 +278,8 @@ export function Checkout({
         Pick your loaves and tell us when you&rsquo;d like them. We&rsquo;ll confirm on WhatsApp
         before we bake.
       </p>
+
+      <UnavailableNotice />
 
       <form onSubmit={handleSubmit} noValidate>
         <div className="grid grid-cols-[1.35fr_1fr] items-start gap-[34px] max-lg:grid-cols-1">

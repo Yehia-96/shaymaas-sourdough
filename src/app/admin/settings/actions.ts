@@ -5,7 +5,9 @@ import { z } from "zod";
 import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { normaliseEgyptianMobile } from "@/lib/phone";
+import { parseSocialProfile, type SocialPlatform } from "@/lib/socials";
 import { fieldErrors } from "@/lib/validation";
+import { describeError } from "@/lib/errors";
 
 /**
  * Editing the settings that were previously only reachable through a database
@@ -22,6 +24,23 @@ export type SettingsFormState = {
 /** Empty string means "not answered yet" and renders as [TBC]. */
 const text = z.string().trim().max(200);
 const longText = z.string().trim().max(500);
+
+/**
+ * A social profile: a pasted link or an @username, stored in the form
+ * src/lib/socials.ts builds links from. Blank hides that link on the site.
+ */
+const socialProfile = (platform: SocialPlatform) =>
+  z
+    .string()
+    .max(300, "That's too long for a profile link")
+    .transform((value, ctx) => {
+      const parsed = parseSocialProfile(platform, value);
+      if (!parsed.ok) {
+        ctx.addIssue({ code: z.ZodIssueCode.custom, message: parsed.message });
+        return z.NEVER;
+      }
+      return parsed.value;
+    });
 
 const settingsInput = z.object({
   leadTimeHours: z.coerce
@@ -65,8 +84,10 @@ const settingsInput = z.object({
       }
       return normalised;
     }),
-  instagramHandle: text,
-  facebookHandle: text,
+  instagramHandle: socialProfile("instagram"),
+  facebookHandle: socialProfile("facebook"),
+  tiktokHandle: socialProfile("tiktok"),
+  youtubeHandle: socialProfile("youtube"),
   cityAreaEn: text,
   cityAreaAr: text,
 
@@ -88,20 +109,19 @@ export async function updateSettings(
 
   const parsed = settingsInput.safeParse(raw);
   if (!parsed.success) {
-    return { status: "error", errors: fieldErrors(parsed.error), message: "Please check the fields marked below." };
+    return { status: "error", errors: fieldErrors(parsed.error), message: "Please check the fields marked above." };
   }
 
-  const data = parsed.data;
-
-  await db.siteSettings.update({
-    where: { id: "singleton" },
-    data: {
-      ...data,
-      // Stored without the @ so the UI can add it consistently.
-      instagramHandle: data.instagramHandle.replace(/^@/, ""),
-      facebookHandle: data.facebookHandle.replace(/^@/, ""),
-    },
-  });
+  try {
+    await db.siteSettings.update({
+      where: { id: "singleton" },
+      data: parsed.data,
+    });
+  } catch (error) {
+    // Reported in the form, so what was typed stays on screen to try again.
+    console.error("Admin: couldn't save the settings,", describeError(error));
+    return { status: "error", errors: {}, message: "Couldn't save just now. Please try again in a moment." };
+  }
 
   // These values appear on the public pages and in the WhatsApp message.
   revalidatePath("/", "layout");

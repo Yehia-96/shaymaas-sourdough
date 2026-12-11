@@ -79,6 +79,24 @@ check(
   !JSON.stringify(settings).toLowerCase().includes("hash"),
 );
 
+// Social links are rebuilt from the stored handle, never echoed from input, so
+// each one must point at its own platform over https.
+const SOCIAL_HOSTS = {
+  instagram: "www.instagram.com",
+  facebook: "www.facebook.com",
+  tiktok: "www.tiktok.com",
+  youtube: "www.youtube.com",
+};
+check("Settings expose a socials list", Array.isArray(settings.socials), typeof settings.socials);
+check(
+  "Every social link is https on its own platform",
+  (settings.socials ?? []).every((s) => {
+    const url = new URL(s.url);
+    return url.protocol === "https:" && url.host === SOCIAL_HOSTS[s.platform];
+  }),
+  JSON.stringify(settings.socials),
+);
+
 const soon = settings.orderWindow.earliest;
 const base = { customerName: "Nour Abdelrahman", wantedDate: soon, slicing: "sliced", locale: "en" };
 const item = (id, quantity = 1) => [{ productVariantId: id, quantity }];

@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { getSettings, isTbc } from "@/lib/settings";
 import { formatEgyptianMobile } from "@/lib/phone";
+import { socialLinks } from "@/lib/socials";
+import { whatsappLink } from "@/lib/whatsapp";
 import { ContactForm } from "@/components/forms/ContactForm";
 
 /**
@@ -8,7 +10,18 @@ import { ContactForm } from "@/components/forms/ContactForm";
  *
  * WhatsApp number and city are still open questions, so both come from
  * SiteSettings and show the design's [TBC] marker until answered.
+ *
+ * The design's "Instagram & Facebook" tile lists whichever profiles are filled
+ * in at /admin/settings, and is titled after them. A blank profile isn't an
+ * open question — the bakery may just not be on that platform — so it's left
+ * out rather than shown as [TBC].
  */
+
+/** "Instagram", "Instagram & Facebook", "Instagram, Facebook & TikTok". */
+function joinNames(names: string[]): string {
+  if (names.length <= 1) return names.join("");
+  return `${names.slice(0, -1).join(", ")} & ${names.at(-1)}`;
+}
 
 export const metadata: Metadata = {
   title: "Contact",
@@ -18,6 +31,7 @@ export const metadata: Metadata = {
 export default async function ContactPage() {
   const settings = await getSettings();
   const hasWhatsapp = !isTbc(settings.whatsappNumber);
+  const socials = socialLinks(settings);
 
   return (
     <div className="px-11 pt-12 pb-16 max-md:px-5">
@@ -40,9 +54,10 @@ export default async function ContactPage() {
                 <a
                   // wa.me with a prefilled message: the way customers will
                   // actually get in touch, and it costs nothing to support.
-                  href={`https://wa.me/${settings.whatsappNumber.replace(/\D/g, "")}?text=${encodeURIComponent(
+                  href={whatsappLink(
+                    settings.whatsappNumber,
                     "Hi Shaymaa! I'd like to ask about your sourdough.",
-                  )}`}
+                  )}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-body"
@@ -54,17 +69,25 @@ export default async function ContactPage() {
               )}
             </div>
 
-            <div className="rounded-tile bg-panel p-5">
-              <b className="mb-1 block font-medium text-ink">Instagram &amp; Facebook</b>
-              <a
-                href={`https://instagram.com/${settings.instagramHandle}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-body"
-              >
-                @{settings.instagramHandle}
-              </a>
-            </div>
+            {socials.length > 0 && (
+              <div className="rounded-tile bg-panel p-5">
+                <b className="mb-1 block font-medium text-ink">
+                  {joinNames(socials.map((s) => s.name))}
+                </b>
+                <ul className="grid gap-1">
+                  {socials.map((social) => (
+                    <li key={social.platform}>
+                      <a href={social.url} target="_blank" rel="noopener noreferrer" className="text-body">
+                        {/* With one profile the heading already names it. */}
+                        {socials.length > 1 && <span className="text-muted">{social.name} · </span>}
+                        {social.label}
+                        <span className="sr-only"> (opens in a new tab)</span>
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
 
             <div className="rounded-tile bg-panel p-5">
               <b className="mb-1 block font-medium text-ink">Based in</b>
