@@ -226,3 +226,27 @@ export const PRODUCT_FIELDS = [
 
 /** Photo description, read by screen readers and search engines. */
 export const photoAltInput = z.string().trim().max(200, "Keep it under 200 characters");
+
+// ---------------------------------------------------------------------------
+// Deleting a loaf
+// ---------------------------------------------------------------------------
+
+/** The warning before a loaf is deleted: what goes with it, and that it's for good. */
+export function loafDeletionWarning(name: string, photoCount: number): string {
+  const photos = photoCount === 0 ? "" : photoCount === 1 ? ", its photo" : `, its ${photoCount} photos`;
+  return `${name}${photos} and its prices will be deleted from the website and from the admin. This can't be undone.`;
+}
+
+/**
+ * Why a loaf can't be deleted, or null when it can. Orders show a loaf's name
+ * and size from the loaf's own records, so one that's been ordered stays;
+ * hiding it takes it off the website instead, and deletes nothing.
+ */
+export function loafDeleteBlocker(orders: number): string | null {
+  if (orders <= 0) return null;
+  const inOrders = orders === 1 ? "an order" : `${orders} orders`;
+  return (
+    `It's in ${inOrders}, so it can't be deleted: the orders still show its name and size. ` +
+    "To take it off the website, untick “Show this loaf on the website” instead."
+  );
+}

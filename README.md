@@ -42,9 +42,9 @@ login) can't undo prices, copy or photos edited at `/admin/products`.
 | `npm run db:seed` | Add the starting loaves (if missing), settings and admin login |
 | `npm run db:studio` | Browse the data |
 | `npm run db:clear-requests` | Delete all orders/requests/messages and reset references (keeps catalogue) |
-| `npm run test:unit` | Unit tests for the pure rules: product form, photo processing, social links, basket refresh, the database address Prisma's commands use, and that the admin never relies on the browser's own pop-ups (no server or database) |
+| `npm run test:unit` | Unit tests for the pure rules: product form, photo processing, social links, basket refresh, deleting a loaf, the database address Prisma's commands use, and that the admin never relies on the browser's own pop-ups (no server or database) |
 | `npm run test:api` | 47 integration tests against a running server (writes rows — scratch DB only) |
-| `npm run test:auth` | 54 admin-auth tests, mostly negative (none store anything); needs `ADMIN_EMAIL` + `ADMIN_PASSWORD` |
+| `npm run test:auth` | 60 admin-auth tests, mostly negative (none store anything); needs `ADMIN_EMAIL` + `ADMIN_PASSWORD`. With `ALLOW_WRITES=1`, against a server and scratch database on this machine, 4 more add a hidden test loaf with a photo and delete it again |
 
 > `test:auth` skips one check against `next dev`: the dev server embeds
 > server-side data in the RSC payload that a production build never emits, so
@@ -92,9 +92,9 @@ the only way to reach a customer.
 
 **Products** at `/admin/products`: the baker changes prices, takes a size off
 sale, hides or shows a loaf, edits the English and Arabic names, descriptions
-and ingredients, adds new loaves, and manages each loaf's photos (upload,
-delete, reorder, choose the main one, describe it for screen readers). Changes
-show on the site straight away.
+and ingredients, adds new loaves, deletes a loaf nobody has ordered, and
+manages each loaf's photos (upload, delete, reorder, choose the main one,
+describe it for screen readers). Changes show on the site straight away.
 Deletes are confirmed in the page itself, not with the browser's own pop-up,
 which some browsers (in-app ones on phones especially) silently answer
 "Cancel".
@@ -135,7 +135,7 @@ src/lib/socials.ts       turns a pasted profile link or @username into a safe li
 src/lib/basket-sync.ts   refreshes a stored basket against the live catalogue
 src/lib/features.ts      flags for things hidden but not deleted (slicing)
 src/middleware.ts        first gate on /admin (presence check only)
-tests/                   api + admin-auth integration tests; tests/unit for the pure rules
+tests/                   api + admin-auth integration tests (server-actions.mjs calls Server Actions as a page does); tests/unit for the pure rules
 design/                  the client's originals + the handoff bundle
 ```
 
@@ -196,9 +196,11 @@ accent colour. No database client needed.
 **The catalogue is edited at `/admin/products`, and the database is the source
 of truth.** The seed only creates the starting loaves, so it can be re-run
 without undoing the baker's edits. A size that isn't on sale disappears from
-the site; a hidden loaf disappears entirely but is never deleted, because past
-orders point at it. A loaf can't be shown with no size on sale. Copy that
-mentions the range ("Six flavours, two sizes") is counted from what's on sale.
+the site; a hidden loaf disappears entirely and nothing is deleted. A loaf can
+be deleted for good, photos and all, only if nobody has ordered it, because
+orders show a loaf's name and size from its records. A loaf can't be shown
+with no size on sale. Copy that mentions the range ("Six flavours, two sizes")
+is counted from what's on sale.
 
 **Price changes reach baskets that are already open.** A basket in
 localStorage carries a snapshot of each loaf's name, price and photo. When a

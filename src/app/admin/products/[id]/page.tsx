@@ -2,8 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "@/lib/auth";
-import { getAdminProduct } from "@/lib/admin-catalogue";
+import { countLoafOrders, getAdminProduct } from "@/lib/admin-catalogue";
 import { BackLink } from "@/components/admin/BackLink";
+import { DeleteLoaf } from "@/components/admin/DeleteLoaf";
 import { PhotoManager } from "@/components/admin/PhotoManager";
 import { ProductForm } from "@/components/admin/ProductForm";
 
@@ -24,7 +25,7 @@ export default async function EditProductPage({
   await requireAdmin();
 
   const [{ id }, { added }] = await Promise.all([params, searchParams]);
-  const product = await getAdminProduct(id);
+  const [product, orderCount] = await Promise.all([getAdminProduct(id), countLoafOrders(id)]);
   if (!product) notFound();
 
   const large = product.variants.find((v) => v.size === "large");
@@ -92,6 +93,13 @@ export default async function EditProductPage({
             miniOnSale: mini?.isActive ?? false,
             isActive: product.isActive,
           }}
+        />
+
+        <DeleteLoaf
+          productId={product.id}
+          name={product.nameEn}
+          photoCount={product.images.length}
+          orderCount={orderCount}
         />
       </div>
     </div>

@@ -99,3 +99,30 @@ export async function normalisePhotoOrder(
     }
   }
 }
+
+/** How many orders include this loaf, in either size. */
+export function countLoafOrders(productId: string, client: Prisma.TransactionClient = db): Promise<number> {
+  return client.order.count({ where: { items: { some: { variant: { productId } } } } });
+}
+
+/**
+ * Deletes a loaf with its sizes, photos and stored photo files (the database
+ * cascades to all three), unless an order includes it. Returns how many
+ * orders stood in the way, and whether this call deleted it (with no orders
+ * and nothing deleted, it had gone already).
+ *
+ * Holds the loaf's lock first, like every photo change, so an upload can't
+ * add a photo to it halfway through. An order placed between the count and
+ * the delete is still safe: the database won't delete a size an order points
+ * at, so the delete fails instead, and trying again finds the order.
+ */
+export async function deleteLoafUnlessOrdered(
+  tx: Prisma.TransactionClient,
+  productId: string,
+): Promise<{ orders: number; deleted: boolean }> {
+  await lockProduct(tx, productId);
+  const orders = await countLoafOrders(productId, tx);
+  if (orders > 0) return { orders, deleted: false };
+  const { count } = await tx.product.deleteMany({ where: { id: productId } });
+  return { orders, deleted: count > 0 };
+}

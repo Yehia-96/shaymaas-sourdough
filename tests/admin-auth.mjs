@@ -10,6 +10,8 @@
  */
 import http from "node:http";
 import https from "node:https";
+import sharp from "sharp";
+import { callAction, findActionId, redirectTarget } from "./server-actions.mjs";
 
 const BASE = process.env.BASE_URL ?? "http://127.0.0.1:3000";
 const EMAIL = process.env.ADMIN_EMAIL;
@@ -395,6 +397,159 @@ const missingProduct = await fetch(`${BASE}/admin/products/no-such-loaf`, {
   redirect: "manual",
 });
 check("Editing a loaf that doesn't exist is a 404", missingProduct.status === 404, String(missingProduct.status));
+
+// --- deleting a loaf --------------------------------------------------------
+// Like every Server Action, deleting is a public endpoint, so the action has
+// to check the session itself. The refusals aim at a made-up loaf: even if
+// one got through, nothing real would be deleted.
+const deleteId = loafId
+  ? await findActionId(BASE, `/admin/products/${encodeURIComponent(loafId)}`, "deleteProduct", { cookie })
+  : null;
+const deleteLoaf = (args, options) =>
+  callAction(BASE, { id: deleteId, args, path: "/admin/products/no-such-loaf", ...options });
+const shown = (response) => `${response.status} -> ${redirectTarget(response)}`;
+
+if (!deleteId) {
+  check("Found the delete-a-loaf action on the edit page", false, "no deleteProduct in the page's scripts");
+} else {
+  const signedOut = await deleteLoaf(["no-such-loaf"]);
+  check(
+    "Deleting a loaf is refused when signed out",
+    redirectTarget(signedOut)?.includes("/admin/login") ?? false,
+    shown(signedOut),
+  );
+
+  // Sent to a public page, outside the middleware's gate. A loaf that's gone
+  // counts as deleted, so a delete that went through would go to the list.
+  const viaPublicPage = await deleteLoaf(["no-such-loaf"], { path: "/" });
+  check(
+    "A signed-out delete sent to a public page doesn't go through either",
+    !(redirectTarget(viaPublicPage) ?? "").startsWith("/admin/products"),
+    shown(viaPublicPage),
+  );
+
+  // The middleware only checks that a cookie exists, so this one reaches the
+  // action, whose own check has to refuse it.
+  const forged = await deleteLoaf(["no-such-loaf"], { cookie: "shaymaas_admin=totally-made-up-token" });
+  check(
+    "Deleting a loaf is refused with a forged cookie, by the action itself",
+    redirectTarget(forged)?.startsWith("/admin/login") ?? false,
+    shown(forged),
+  );
+
+  const malformed = await deleteLoaf([{ id: "no-such-loaf" }], { cookie });
+  const malformedText = await malformed.text();
+  check(
+    "A delete that doesn't name a loaf is refused",
+    malformed.status === 200 && !redirectTarget(malformed) && /reload the page/.test(malformedText),
+    `${shown(malformed)} ${malformedText.slice(-160)}`,
+  );
+
+  // Deleted already, e.g. from another tab: the loaf is gone either way.
+  const gone = await deleteLoaf(["no-such-loaf"], { cookie });
+  check(
+    "Deleting a loaf that's already gone goes back to the product list",
+    redirectTarget(gone) === "/admin/products?deleted=1",
+    shown(gone),
+  );
+
+  // A loaf that's been ordered stays: its orders show its name and size from it.
+  const loafIds = [...productsHtml.matchAll(/href="\/admin\/products\/(?!new")([^"/?]+)"/g)].map((m) => m[1]);
+  let orderedLoaf = null;
+  for (const id of loafIds) {
+    const page = await fetch(`${BASE}/admin/products/${id}`, { headers: { cookie } }).then((r) => r.text());
+    if (/so it can(?:'|&#x27;)t be deleted/.test(page)) {
+      orderedLoaf = id;
+      break;
+    }
+  }
+  if (!orderedLoaf) {
+    skip("A loaf that's been ordered can't be deleted", "no loaf here has orders yet (test:api places some)");
+  } else {
+    const refused = await deleteLoaf([orderedLoaf], { cookie, path: `/admin/products/${orderedLoaf}` });
+    const refusedText = await refused.text();
+    const stillThere = await fetch(`${BASE}/admin/products/${orderedLoaf}`, { headers: { cookie }, redirect: "manual" });
+    check(
+      "A loaf that's been ordered can't be deleted, and the page says why",
+      !redirectTarget(refused) && /can't be deleted/.test(refusedText) && stillThere.status === 200,
+      `${shown(refused)}, then ${stillThere.status}`,
+    );
+  }
+}
+
+// Deleting for real: a hidden throwaway loaf with one photo, deleted again.
+// Opt-in, and only against a server (and, where this shell names one, a
+// database) on this machine, so by default the suite stores nothing anywhere.
+const LOCAL_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]", "::1"]);
+const hostOf = (address) => {
+  try {
+    return new URL(address).hostname;
+  } catch {
+    return null;
+  }
+};
+
+function whyNoWrites() {
+  if (process.env.ALLOW_WRITES !== "1") return "set ALLOW_WRITES=1 to run it: it adds a test loaf, then deletes it";
+  if (!LOCAL_HOSTS.has(new URL(BASE).hostname)) return "only against a server on this machine";
+  const database = process.env.DATABASE_URL;
+  if (database && !LOCAL_HOSTS.has(hostOf(database))) return "DATABASE_URL isn't a database on this machine";
+  return deleteId ? null : "delete action not found";
+}
+
+const noWrites = whyNoWrites();
+if (noWrites) {
+  skip("Deleting a loaf removes it and its photos", noWrites);
+} else {
+  const saveId = await findActionId(BASE, "/admin/products/new", "saveProduct", { cookie });
+  const fields = new FormData();
+  for (const [field, value] of Object.entries({
+    nameEn: `Test Loaf ${RUN}-${Date.now()}`,
+    nameAr: "رغيف تجربة",
+    largePrice: "100",
+    largeOnSale: "on",
+  })) {
+    fields.set(field, value);
+  }
+  const added = await callAction(BASE, {
+    id: saveId,
+    args: [{ status: "idle", errors: {} }, fields],
+    path: "/admin/products/new",
+    cookie,
+  });
+  const testLoaf = redirectTarget(added)?.match(/^\/admin\/products\/([^/?]+)\?added=1$/)?.[1];
+  check("Added a hidden test loaf to delete", Boolean(testLoaf), shown(added));
+
+  if (testLoaf) {
+    const deleteTestLoaf = () => deleteLoaf([testLoaf], { cookie, path: `/admin/products/${testLoaf}` });
+    let removed = false;
+    try {
+      const photo = await sharp({ create: { width: 64, height: 48, channels: 3, background: "#c98b5a" } })
+        .jpeg()
+        .toBuffer();
+      const uploaded = await uploadPhoto(testLoaf, { bytes: photo, headers: { cookie } });
+      const editHtml = await fetch(`${BASE}/admin/products/${testLoaf}`, { headers: { cookie } }).then((r) => r.text());
+      const mediaId = editHtml.match(/%2Fmedia%2F([\w-]+)/)?.[1];
+      const mediaBefore = mediaId ? (await fetch(`${BASE}/media/${mediaId}`)).status : "no photo on the page";
+      check("The test loaf has a stored photo", uploaded.status === 200 && mediaBefore === 200, `${uploaded.status}, ${mediaBefore}`);
+
+      const deleted = await deleteTestLoaf();
+      removed = redirectTarget(deleted) === "/admin/products?deleted=1";
+      check("Deleting a loaf nobody has ordered works, and goes back to the product list", removed, shown(deleted));
+
+      const pageAfter = await fetch(`${BASE}/admin/products/${testLoaf}`, { headers: { cookie }, redirect: "manual" });
+      const mediaAfter = mediaId ? (await fetch(`${BASE}/media/${mediaId}`)).status : "no photo";
+      check(
+        "The deleted loaf and its stored photo are gone",
+        pageAfter.status === 404 && mediaAfter === 404,
+        `${pageAfter.status}, ${mediaAfter}`,
+      );
+    } finally {
+      // Don't leave the test loaf behind if something above went wrong.
+      if (!removed) await deleteTestLoaf().catch(() => null);
+    }
+  }
+}
 
 const settingsPage = await fetch(`${BASE}/admin/settings`, { headers: { cookie }, redirect: "manual" });
 const settingsHtml = await settingsPage.text();

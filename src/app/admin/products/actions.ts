@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { redirect, RedirectType } from "next/navigation";
 import { Prisma, type LoafSize } from "@prisma/client";
 import { z } from "zod";
 import { db } from "@/lib/db";
@@ -9,6 +9,7 @@ import { requireAdmin } from "@/lib/auth";
 import { fieldErrors } from "@/lib/validation";
 import {
   PRODUCT_FIELDS,
+  loafDeleteBlocker,
   movePhoto,
   photoAltInput,
   productInput,
@@ -17,13 +18,13 @@ import {
   type PhotoMove,
   type ProductInput,
 } from "@/lib/catalogue";
-import { lockProduct, normalisePhotoOrder } from "@/lib/admin-catalogue";
+import { deleteLoafUnlessOrdered, lockProduct, normalisePhotoOrder } from "@/lib/admin-catalogue";
 import { describeError } from "@/lib/errors";
 
 /**
- * Catalogue editing: prices, copy, sizes on sale, visibility and the photos'
- * order and descriptions. New photos arrive through /api/product-photos/[id]
- * instead; that route explains why.
+ * Catalogue editing: prices, copy, sizes on sale, visibility, the photos'
+ * order and descriptions, and deleting a loaf nobody has ordered. New photos
+ * arrive through /api/product-photos/[id] instead; that route explains why.
  *
  * Every action starts with requireAdmin(). Server Actions are public POST
  * endpoints that happen to look like functions, so being called from an admin
@@ -285,4 +286,44 @@ async function reorderPhoto(photo: PhotoRef, move: PhotoMove): Promise<PhotoActi
     if (order) await normalisePhotoOrder(tx, photo.productId, order);
   });
   return { ok: true };
+}
+
+// ---------------------------------------------------------------------------
+// Deleting a loaf
+// ---------------------------------------------------------------------------
+
+export type DeleteLoafResult = { ok: false; error: string };
+
+/**
+ * Deletes a loaf for good, with its sizes and photos, unless it's been
+ * ordered (see lib/admin-catalogue.ts). Called with the loaf's id once the
+ * baker has confirmed in the page, not from a form.
+ *
+ * Done, it goes to the product list in place of the edit page, which no
+ * longer exists (Back would only find a missing page). Only a refusal comes
+ * back. A loaf that had already gone, deleted from another tab say, counts as
+ * done.
+ */
+export async function deleteProduct(rawId: unknown): Promise<DeleteLoafResult> {
+  const admin = await requireAdmin();
+
+  const productId = productIdInput.safeParse(rawId);
+  if (!productId.success) return { ok: false, error: "Something went wrong. Please reload the page." };
+
+  let outcome: Awaited<ReturnType<typeof deleteLoafUnlessOrdered>>;
+  try {
+    outcome = await db.$transaction((tx) => deleteLoafUnlessOrdered(tx, productId.data));
+  } catch (error) {
+    logFailure("delete a loaf", error);
+    return { ok: false, error: "Couldn't delete it just now. Please try again in a moment." };
+  }
+
+  const blocker = loafDeleteBlocker(outcome.orders);
+  if (blocker) return { ok: false, error: blocker };
+
+  // A delete can't be undone, so the server log says when it happened, and who.
+  if (outcome.deleted) console.info(`Admin: loaf ${productId.data} deleted by admin ${admin.id}.`);
+  refreshSite();
+  // Outside the try: redirect() works by throwing.
+  redirect("/admin/products?deleted=1", RedirectType.replace);
 }

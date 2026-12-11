@@ -32,9 +32,13 @@ function Prices({ variants }: { variants: AdminProductRow["variants"] }) {
   );
 }
 
-export default async function AdminProductsPage() {
+export default async function AdminProductsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ deleted?: string }>;
+}) {
   await requireAdmin();
-  const products = await getAdminProducts();
+  const [products, { deleted }] = await Promise.all([getAdminProducts(), searchParams]);
 
   return (
     <div className="bg-admin px-11 pt-10 pb-16 max-md:px-5">
@@ -57,6 +61,15 @@ export default async function AdminProductsPage() {
             + Add a loaf
           </Link>
         </div>
+
+        {deleted === "1" && (
+          <p
+            role="status"
+            className="mb-6 rounded-tile-sm bg-status-confirmed-bg px-5 py-4 text-[15px] leading-[1.6] text-status-confirmed-fg"
+          >
+            Loaf deleted. It&rsquo;s gone from the website too.
+          </p>
+        )}
 
         {products.length === 0 ? (
           <div className="rounded-admin border border-line bg-card p-10 text-center">

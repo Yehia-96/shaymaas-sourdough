@@ -10,6 +10,8 @@ import {
   movePhoto,
   productInput,
   photoAltInput,
+  loafDeletionWarning,
+  loafDeleteBlocker,
 } from "../../src/lib/catalogue";
 
 test("slugify follows the existing slugs: lowercase, hyphens, no trailing 'Sourdough'", () => {
@@ -182,4 +184,31 @@ test("the English name needs English letters, since the web address is made from
   assert.ok(errorsFor({ ...valid, nameEn: "123 456" }).nameEn);
   assert.equal(productInput.parse({ ...valid, nameEn: "Za'atar & Olive Oil" }).nameEn, "Za'atar & Olive Oil");
   assert.equal(productInput.parse({ ...valid, nameEn: "Crème Brûlée" }).nameEn, "Crème Brûlée");
+});
+
+test("loafDeletionWarning names what goes with the loaf and says it can't be undone", () => {
+  const warning = loafDeletionWarning("Classic Sourdough", 4);
+  assert.match(warning, /Classic Sourdough/);
+  assert.match(warning, /its 4 photos/);
+  assert.match(warning, /can't be undone/);
+});
+
+test("loafDeletionWarning counts one photo, and leaves photos out when there are none", () => {
+  assert.match(loafDeletionWarning("Rye", 1), /its photo\b/);
+  assert.doesNotMatch(loafDeletionWarning("Rye", 1), /1 photo/);
+  assert.doesNotMatch(loafDeletionWarning("Rye", 0), /photo/);
+  assert.match(loafDeletionWarning("Rye", 0), /can't be undone/);
+});
+
+test("loafDeleteBlocker lets a loaf nobody has ordered be deleted", () => {
+  assert.equal(loafDeleteBlocker(0), null);
+});
+
+test("loafDeleteBlocker keeps a loaf that's in orders, and says how to take it off the site", () => {
+  const one = loafDeleteBlocker(1);
+  assert.ok(one);
+  assert.match(one, /an order\b/);
+  assert.match(one, /can't be deleted/);
+  assert.match(one, /Show this loaf on the website/);
+  assert.match(loafDeleteBlocker(3) ?? "", /3 orders/);
 });
