@@ -11,6 +11,9 @@ const LINKS = [
 /**
  * Social profiles and WhatsApp come from /admin/settings; any left blank there
  * simply don't appear.
+ *
+ * Deliberately no link to the admin: the baker goes to /admin directly, and
+ * the public site doesn't advertise where it is.
  */
 export function Footer({ socials, whatsappUrl }: { socials: SocialLink[]; whatsappUrl: string | null }) {
   const elsewhere = [
@@ -32,10 +35,6 @@ export function Footer({ socials, whatsappUrl }: { socials: SocialLink[]; whatsa
               {l.label}
             </Link>
           ))}
-          {/* Behind login in production — see README, "Not built yet". */}
-          <Link href="/admin" className="text-accent no-underline hover:text-accent-hover">
-            Admin
-          </Link>
         </div>
 
         {elsewhere.length > 0 && (
