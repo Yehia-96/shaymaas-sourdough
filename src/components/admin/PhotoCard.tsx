@@ -12,7 +12,10 @@ import Image from "next/image";
 
 export type Photo = { id: string; url: string; alt: string };
 export type PhotoIntent = "save-alt" | "make-main" | "move-earlier" | "move-later" | "delete";
-/** Applies a change; resolves to whether it was saved. */
+/**
+ * Applies a change; resolves to whether it was saved. A delete is asked
+ * about first, in the page, so it resolves false and is sent once confirmed.
+ */
 export type ChangePhoto = (photo: Photo, intent: PhotoIntent, alt?: string) => Promise<boolean>;
 type Control = "alt" | "save" | "main" | "earlier" | "later" | "delete";
 

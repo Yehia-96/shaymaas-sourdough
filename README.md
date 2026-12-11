@@ -42,7 +42,7 @@ login) can't undo prices, copy or photos edited at `/admin/products`.
 | `npm run db:seed` | Add the starting loaves (if missing), settings and admin login |
 | `npm run db:studio` | Browse the data |
 | `npm run db:clear-requests` | Delete all orders/requests/messages and reset references (keeps catalogue) |
-| `npm run test:unit` | Unit tests for the pure rules: product form, photo processing, social links, basket refresh, the database address Prisma's commands use (no server or database) |
+| `npm run test:unit` | Unit tests for the pure rules: product form, photo processing, social links, basket refresh, the database address Prisma's commands use, and that the admin never relies on the browser's own pop-ups (no server or database) |
 | `npm run test:api` | 47 integration tests against a running server (writes rows — scratch DB only) |
 | `npm run test:auth` | 54 admin-auth tests, mostly negative (none store anything); needs `ADMIN_EMAIL` + `ADMIN_PASSWORD` |
 
@@ -95,6 +95,9 @@ sale, hides or shows a loaf, edits the English and Arabic names, descriptions
 and ingredients, adds new loaves, and manages each loaf's photos (upload,
 delete, reorder, choose the main one, describe it for screen readers). Changes
 show on the site straight away.
+Deletes are confirmed in the page itself, not with the browser's own pop-up,
+which some browsers (in-app ones on phones especially) silently answer
+"Cancel".
 
 **Settings** at `/admin/settings`, including the WhatsApp number and the
 Instagram, Facebook, TikTok and YouTube profiles shown in the footer and on the
@@ -116,7 +119,7 @@ src/app/api/             public endpoints and admin login/logout
 src/app/api/product-photos/  admin photo uploads (outside the middleware on purpose)
 src/app/media/           photos uploaded in the admin, served from the database
 src/components/basket/   client-side basket (localStorage)
-src/components/admin/    login form, queue table, product + photo editors, settings form
+src/components/admin/    login form, queue table, product + photo editors, delete confirmations, settings form
 src/components/forms/    contact + custom order forms, shared submit hook
 src/components/order/    checkout — lines, details form, summary, confirmation
 src/components/product/  product page — gallery, size/slicing/quantity picker

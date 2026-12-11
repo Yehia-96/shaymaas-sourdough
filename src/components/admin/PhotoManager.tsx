@@ -3,6 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
 import { MAX_PHOTOS_PER_PRODUCT } from "@/lib/catalogue";
+import { ConfirmDialog } from "./ConfirmDialog";
 import { PhotoCard, type ChangePhoto, type Photo, type PhotoIntent } from "./PhotoCard";
 import {
   ADD_PHOTOS,
@@ -26,6 +27,10 @@ export function PhotoManager({ productId, photos }: { productId: string; photos:
   const [pending, startTransition] = useTransition();
   const [refreshing, startRefresh] = useTransition();
   const [feedback, setFeedback] = useState<Feedback>(NO_FEEDBACK);
+  /** The photo the "Delete this photo?" question is about, while it's asked. */
+  const [toDeleteId, setToDeleteId] = useState<string | null>(null);
+  // Looked up in the current list, so the question always matches the page.
+  const toDelete = photos.find((photo) => photo.id === toDeleteId) ?? null;
   const section = useRef<HTMLElement>(null);
 
   const room = MAX_PHOTOS_PER_PRODUCT - photos.length;
@@ -37,10 +42,23 @@ export function PhotoManager({ productId, photos }: { productId: string; photos:
 
   function change(photo: Photo, intent: PhotoIntent, alt?: string): Promise<boolean> {
     if (locked) return Promise.resolve(false);
-    if (intent === "delete" && !window.confirm("Delete this photo? It disappears from the website straight away.")) {
+    // Asked first, in the page; sent once confirmed.
+    if (intent === "delete") {
+      setToDeleteId(photo.id);
       return Promise.resolve(false);
     }
+    return send(photo, intent, alt);
+  }
 
+  function confirmDelete() {
+    const photo = toDelete;
+    setToDeleteId(null);
+    // Nothing else can have started meanwhile: the page behind the question
+    // can't be used while it's open.
+    if (photo) void send(photo, "delete");
+  }
+
+  function send(photo: Photo, intent: PhotoIntent, alt?: string): Promise<boolean> {
     const body = new FormData();
     body.set("imageId", photo.id);
     body.set("intent", intent);
@@ -61,7 +79,50 @@ export function PhotoManager({ productId, photos }: { productId: string; photos:
       </div>
       <PhotoFeedback feedback={feedback} progress={progress} saving={pending} />
       <PhotoList photos={photos} locked={locked} onChange={change} />
+      <DeletePhotoDialog
+        photo={toDelete}
+        position={toDelete ? photos.indexOf(toDelete) : -1}
+        count={photos.length}
+        onConfirm={confirmDelete}
+        onClose={() => setToDeleteId(null)}
+      />
     </section>
+  );
+}
+
+function DeletePhotoDialog({
+  photo,
+  position,
+  count,
+  onConfirm,
+  onClose,
+}: {
+  photo: Photo | null;
+  /** 0 for the main photo. */
+  position: number;
+  count: number;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const after =
+    position !== 0
+      ? ""
+      : count > 1
+        ? " The next photo becomes the main one."
+        : " The loaf will have no photo until you add another.";
+  return (
+    <ConfirmDialog
+      open={photo !== null}
+      title="Delete this photo?"
+      confirmLabel="Delete photo"
+      onConfirm={onConfirm}
+      onClose={onClose}
+    >
+      <p>
+        {photo ? <>&ldquo;{photo.alt}&rdquo;</> : "It"} disappears from the website straight away.
+        {after} This can&rsquo;t be undone.
+      </p>
+    </ConfirmDialog>
   );
 }
 
