@@ -8,6 +8,7 @@
  *   npm run dev                                          # terminal 1
  *   ADMIN_EMAIL=… ADMIN_PASSWORD=… npm run test:auth      # terminal 2
  */
+import { createHash } from "node:crypto";
 import http from "node:http";
 import https from "node:https";
 import sharp from "sharp";
@@ -193,6 +194,9 @@ for (const path of [
   "/admin/settings",
   "/admin/products",
   "/admin/products/new",
+  "/admin/settings/messages",
+  "/admin/money",
+  "/admin/money?range=custom&from=2026-01-01&to=2026-01-31",
 ]) {
   const r = await fetch(`${BASE}${path}`, { redirect: "manual" });
   const location = r.headers.get("location") ?? "";
@@ -208,6 +212,9 @@ check("Admin API returns 401 when signed out", noAuthApi.status === 401, String(
 
 const noAuthUpload = await uploadPhoto("any-loaf");
 check("Photo upload returns 401 when signed out", noAuthUpload.status === 401, String(noAuthUpload.status));
+
+const noAuthPulse = await fetch(`${BASE}/api/admin/pulse`, { redirect: "manual" });
+check("Live updates return 401 when signed out", noAuthPulse.status === 401, String(noAuthPulse.status));
 
 // --- forged / junk cookies -------------------------------------------------
 // The middleware only checks that a cookie exists, so these get past it. What
@@ -230,7 +237,7 @@ for (const [label, value] of [
   );
 }
 
-for (const path of ["/admin/products", "/admin/products/new", "/admin/settings"]) {
+for (const path of ["/admin/products", "/admin/products/new", "/admin/settings", "/admin/settings/messages", "/admin/money"]) {
   const r = await fetch(`${BASE}${path}`, {
     headers: { cookie: "shaymaas_admin=totally-made-up-token" },
     redirect: "manual",
@@ -247,6 +254,11 @@ for (const path of ["/admin/products", "/admin/products/new", "/admin/settings"]
 // session itself.
 const forgedUpload = await uploadPhoto("any-loaf", { headers: { cookie: "shaymaas_admin=totally-made-up-token" } });
 check("Forged cookie cannot upload a photo", forgedUpload.status === 401, String(forgedUpload.status));
+
+// Live updates are answered from the server's memory, but who's asking is
+// still checked: a cookie the server doesn't know gets nothing.
+const forgedPulse = await fetch(`${BASE}/api/admin/pulse`, { headers: { cookie: "shaymaas_admin=totally-made-up-token" } });
+check("Forged cookie gets no live updates", forgedPulse.status === 401, String(forgedPulse.status));
 
 // --- uploaded photos -------------------------------------------------------
 // Public (they're the product photos), but only by exact random id.
@@ -490,7 +502,7 @@ const hostOf = (address) => {
 };
 
 function whyNoWrites() {
-  if (process.env.ALLOW_WRITES !== "1") return "set ALLOW_WRITES=1 to run it: it adds a test loaf, then deletes it";
+  if (process.env.ALLOW_WRITES !== "1") return "set ALLOW_WRITES=1 to run it: it changes data on the test server, then puts it back";
   if (!LOCAL_HOSTS.has(new URL(BASE).hostname)) return "only against a server on this machine";
   const database = process.env.DATABASE_URL;
   if (database && !LOCAL_HOSTS.has(hostOf(database))) return "DATABASE_URL isn't a database on this machine";
@@ -559,6 +571,174 @@ check(
   String(settingsPage.status),
 );
 
+// --- messages, money, live updates and alerts ------------------------------
+const MESSAGE_BOXES = ["new.en", "new.ar", "confirmed.en", "confirmed.ar", "baked.en", "baked.ar", "collected.en", "collected.ar", "cancelled.en", "cancelled.ar", "greeting"];
+const messagesPage = await fetch(`${BASE}/admin/settings/messages`, { headers: { cookie }, redirect: "manual" });
+const messagesHtml = await messagesPage.text();
+check(
+  "The messages page has a box for each message",
+  messagesPage.status === 200 && MESSAGE_BOXES.every((box) => messagesHtml.includes(`name="${box}"`)),
+  String(messagesPage.status),
+);
+
+const lastMonth = await fetch(`${BASE}/admin/money?range=last-month`, { headers: { cookie }, redirect: "manual" });
+const lastMonthHtml = await lastMonth.text();
+check(
+  "The money page opens on the range asked for",
+  lastMonth.status === 200 && lastMonthHtml.includes("Earned") && /<a(?=[^>]*aria-current="true")[^>]*href="\/admin\/money\?range=last-month"/.test(lastMonthHtml),
+  String(lastMonth.status),
+);
+const impossibleDate = await fetch(`${BASE}/admin/money?range=custom&from=2026-02-30&to=2026-03-05`, { headers: { cookie } });
+check(
+  "A date that doesn't exist shows this month instead, and says so",
+  impossibleDate.status === 200 && (await impossibleDate.text()).includes("Pick both a start and an end date"),
+  String(impossibleDate.status),
+);
+const scripted = await fetch(`${BASE}/admin/money?range=custom&from=%3Cscript%3Ealert(1)%3C%2Fscript%3E&to=2026-03-05`, { headers: { cookie } });
+check("Whatever is typed into the address never reaches the page", !(await scripted.text()).includes("<script>alert(1)"), String(scripted.status));
+
+const pulseNow = await fetch(`${BASE}/api/admin/pulse`, { headers: { cookie } });
+const reading = await pulseNow.json().catch(() => null);
+check(
+  "Live updates answer when signed in, and aren't cached",
+  pulseNow.status === 200 &&
+    typeof reading?.epoch === "string" &&
+    Number.isSafeInteger(reading?.seq) &&
+    Array.isArray(reading?.arrivals) &&
+    /no-store/.test(pulseNow.headers.get("cache-control") ?? ""),
+  `${pulseNow.status} ${JSON.stringify(reading)?.slice(0, 120)}`,
+);
+if (reading?.epoch) {
+  const caughtUp = await fetch(`${BASE}/api/admin/pulse?epoch=${encodeURIComponent(reading.epoch)}&since=${reading.seq}`, { headers: { cookie } })
+    .then((r) => r.json())
+    .catch(() => null);
+  check("Once caught up, there's nothing new", caughtUp?.arrivals?.length === 0, JSON.stringify(caughtUp)?.slice(0, 120));
+}
+for (const query of ["since=-1", "since=abc", "since=1e400", `epoch=${"x".repeat(500)}&since=0`]) {
+  const r = await fetch(`${BASE}/api/admin/pulse?${query}`, { headers: { cookie } });
+  check(`Live updates cope with a mangled address (${query.slice(0, 16)})`, r.status === 200, String(r.status));
+}
+
+// Alerts and messages are saved by Server Actions: public POST endpoints, so
+// each has to check the session itself.
+const actionId = {
+  updateMessages: await findActionId(BASE, "/admin/settings/messages", "updateMessages", { cookie }),
+  turnOnAlerts: await findActionId(BASE, "/admin", "turnOnAlerts", { cookie }),
+  turnOffAlerts: await findActionId(BASE, "/admin", "turnOffAlerts", { cookie }),
+  removeDevice: await findActionId(BASE, "/admin", "removeDevice", { cookie }),
+  sendTestAlert: await findActionId(BASE, "/admin", "sendTestAlert", { cookie }),
+};
+// Shaped like a real browser's subscription; the address is made up, and no
+// test here asks for anything to be sent to it.
+const FAKE_DEVICE = {
+  endpoint: "https://fcm.googleapis.com/fcm/send/not-a-real-device",
+  keys: { p256dh: `B${"x".repeat(86)}`, auth: "y".repeat(22) },
+};
+const messageForm = (boxes) => {
+  const form = new FormData();
+  for (const box of MESSAGE_BOXES) form.set(box, boxes[box] ?? "");
+  return form;
+};
+const NEW_FORM = { status: "idle", errors: {} };
+const actionArgs = {
+  updateMessages: () => [NEW_FORM, messageForm({ "collected.en": "Hi {name}" })],
+  turnOnAlerts: () => [FAKE_DEVICE],
+  turnOffAlerts: () => [FAKE_DEVICE.endpoint],
+  removeDevice: () => ["no-such-device"],
+  sendTestAlert: () => [FAKE_DEVICE.endpoint],
+};
+const homeOf = { updateMessages: "/admin/settings/messages" };
+const went = (text) => /"ok":true|"status":"saved"/.test(text);
+
+for (const [name, id] of Object.entries(actionId)) {
+  if (!id) {
+    check(`Found the ${name} action in the page's scripts`, false, "not found");
+    continue;
+  }
+  const path = homeOf[name] ?? "/admin";
+  const signedOut = await callAction(BASE, { id, args: actionArgs[name](), path });
+  check(`${name} is refused when signed out`, redirectTarget(signedOut)?.includes("/admin/login") ?? false, shown(signedOut));
+
+  // Sent to a public page, outside the middleware's gate.
+  const viaPublicPage = await callAction(BASE, { id, args: actionArgs[name](), path: "/" });
+  check(`${name} sent signed out to a public page doesn't go through`, !went(await viaPublicPage.text()), shown(viaPublicPage));
+
+  const forged = await callAction(BASE, { id, args: actionArgs[name](), path, cookie: "shaymaas_admin=totally-made-up-token" });
+  check(`${name} is refused with a forged cookie, by the action itself`, redirectTarget(forged)?.startsWith("/admin/login") ?? false, shown(forged));
+}
+
+// Signed in, sending what the page never would. Nothing here stores anything.
+if (actionId.turnOnAlerts) {
+  for (const [label, endpoint] of [
+    ["a site that isn't a push service", "https://evil.example/push"],
+    ["a database on the server's own network", "http://127.0.0.1:5432/"],
+    ["a push service on another port", "https://fcm.googleapis.com:8443/fcm/send/x"],
+    ["a push address with a password in it", "https://user:pass@fcm.googleapis.com/fcm/send/x"],
+  ]) {
+    const r = await callAction(BASE, { id: actionId.turnOnAlerts, args: [{ ...FAKE_DEVICE, endpoint }], path: "/admin", cookie });
+    const text = await r.text();
+    check(`Alerts won't be sent to ${label}`, r.status === 200 && !went(text) && /can't get alerts/.test(text), `${r.status} ${text.slice(-120)}`);
+  }
+}
+if (actionId.sendTestAlert) {
+  const r = await callAction(BASE, { id: actionId.sendTestAlert, args: [FAKE_DEVICE.endpoint], path: "/admin", cookie });
+  const text = await r.text();
+  check("A test alert for a device that isn't set up says so, and sends nothing", /isn't getting alerts any more/.test(text), text.slice(-120));
+}
+if (actionId.updateMessages) {
+  const saveMessages = (boxes) =>
+    callAction(BASE, { id: actionId.updateMessages, args: [NEW_FORM, messageForm(boxes)], path: "/admin/settings/messages", cookie });
+  const typo = await (await saveMessages({ "collected.en": "Hi {nmae}" })).text();
+  check("A message with a misspelt blank isn't saved", !went(typo) && /isn't one of the blanks/.test(typo), typo.slice(-160));
+  const essay = await (await saveMessages({ "collected.en": "x".repeat(1001) })).text();
+  check("A message that's too long isn't saved", !went(essay) && /too long/.test(essay), essay.slice(-160));
+  const greeting = await (await saveMessages({ greeting: "Hi {name}" })).text();
+  check("The website greeting takes no blanks", !went(greeting) && /before there.s an order/.test(greeting), greeting.slice(-160));
+}
+
+// Saving for real, on this machine only: one message changed and then put
+// back as it was, and alerts turned on for a made-up device and off again.
+// Nothing is sent to the device: no test alert, and no order comes in.
+const unescapeHtml = (text) =>
+  text.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#x27;/g, "'").replace(/&amp;/g, "&");
+const boxesIn = (html) =>
+  Object.fromEntries(
+    [...html.matchAll(/<textarea[^>]*\sname="([^"]+)"[^>]*>([\s\S]*?)<\/textarea>/g)].map(([, box, text]) => [box, unescapeHtml(text)]),
+  );
+const messagesNow = () => fetch(`${BASE}/admin/settings/messages`, { headers: { cookie } }).then((r) => r.text());
+
+if (noWrites || !actionId.updateMessages || !actionId.turnOnAlerts || !actionId.turnOffAlerts) {
+  skip("Saving messages, and turning alerts on and off", noWrites ?? "actions not found");
+} else {
+  const save = (boxes) =>
+    callAction(BASE, { id: actionId.updateMessages, args: [NEW_FORM, messageForm(boxes)], path: "/admin/settings/messages", cookie });
+  const before = boxesIn(messagesHtml);
+  const wording = `Test wording ${RUN}-${Date.now()}: {name}, {order_number}.`;
+  try {
+    const saved = await (await save({ ...before, "collected.en": wording })).text();
+    check("Changed wording is saved, and shown on the messages page", /"status":"saved"/.test(saved) && (await messagesNow()).includes(wording), saved.slice(-160));
+  } finally {
+    const restored = await (await save(before)).text();
+    const now = boxesIn(await messagesNow());
+    check(
+      "...and putting the old wording back restores every message",
+      /"status":"saved"/.test(restored) && MESSAGE_BOXES.every((box) => now[box] === before[box]),
+      restored.slice(-160),
+    );
+  }
+
+  const endpoint = `https://fcm.googleapis.com/fcm/send/test-${RUN}-${Date.now()}`;
+  const deviceKey = createHash("sha256").update(endpoint).digest("hex").slice(0, 16);
+  const listed = async () => (await fetch(`${BASE}/admin`, { headers: { cookie } }).then((r) => r.text())).includes(deviceKey);
+  try {
+    const on = await (await callAction(BASE, { id: actionId.turnOnAlerts, args: [{ ...FAKE_DEVICE, endpoint }], path: "/admin", cookie })).text();
+    check("Turning alerts on lists the device on the dashboard", went(on) && (await listed()), on.slice(-120));
+  } finally {
+    const off = await (await callAction(BASE, { id: actionId.turnOffAlerts, args: [endpoint], path: "/admin", cookie })).text();
+    check("Turning alerts off takes it off the list again", went(off) && !(await listed()), off.slice(-120));
+  }
+}
+
 const loginWhileIn = await fetch(`${BASE}/admin/login`, { headers: { cookie }, redirect: "manual" });
 check(
   "Login page redirects away when already signed in",
@@ -599,6 +779,11 @@ check(
   afterLogout.status >= 300 && afterLogout.status < 400,
   `${afterLogout.status} -> ${afterLogout.headers.get("location")}`,
 );
+
+// Live updates trust a session they've checked for a while (so asking often
+// doesn't wake the database), so signing out has to end that trust too.
+const pulseAfterLogout = await fetch(`${BASE}/api/admin/pulse`, { headers: { cookie } });
+check("Live updates stop after logout", pulseAfterLogout.status === 401, String(pulseAfterLogout.status));
 
 // --- logout must not be GET-able ------------------------------------------
 const getLogout = await fetch(`${BASE}/api/admin/logout`, { redirect: "manual" });

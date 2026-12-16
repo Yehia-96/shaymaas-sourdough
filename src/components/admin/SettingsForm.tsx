@@ -19,6 +19,7 @@ export type SettingsValues = {
   minOrderEgp: number | null;
   walletNumber: string;
   instapayHandle: string;
+  instapayLink: string;
   paymentNoteEn: string;
   paymentNoteAr: string;
   bakeDaysEn: string;
@@ -92,6 +93,15 @@ function PaymentSection({ values: v, errors: e }: SectionProps) {
         value={v.instapayHandle}
         error={e.instapayHandle}
         input={{ placeholder: "shaymaa@instapay" }}
+      />
+      <TextInput
+        name="instapayLink"
+        label="InstaPay payment link"
+        value={v.instapayLink}
+        error={e.instapayLink}
+        wide
+        hint="In the InstaPay app, make a payment link and paste it here. Customers can tap it in the WhatsApp message to pay."
+        input={{ ...AS_TYPED, inputMode: "url", placeholder: "https://ipn.eg/S/…" }}
       />
       <TextInput
         name="paymentNoteEn"

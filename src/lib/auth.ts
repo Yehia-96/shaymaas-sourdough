@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { cache } from "react";
 import { createHash, randomBytes } from "node:crypto";
 import { db } from "./db";
+import { isSessionTokenShaped, sessionCache } from "./session-cache";
 
 /**
  * Admin sessions.
@@ -64,10 +65,12 @@ export type AdminUser = {
  */
 export const getAdmin = cache(async (): Promise<AdminUser | null> => {
   const token = (await cookies()).get(COOKIE)?.value;
-  if (!token) return null;
+  // A made-up cookie isn't worth waking the database for.
+  if (!token || !isSessionTokenShaped(token)) return null;
 
+  const tokenHash = hashToken(token);
   const session = await db.session.findUnique({
-    where: { tokenHash: hashToken(token) },
+    where: { tokenHash },
     select: {
       expiresAt: true,
       admin: { select: { id: true, email: true, displayName: true, role: true } },
@@ -77,8 +80,25 @@ export const getAdmin = cache(async (): Promise<AdminUser | null> => {
   if (!session) return null;
   if (session.expiresAt.getTime() <= Date.now()) return null;
 
+  sessionCache().remember(tokenHash, session.expiresAt);
   return session.admin;
 });
+
+/**
+ * Whether the admin is signed in, for the dashboard's "anything new?" check
+ * every few seconds. A session checked against the database within the last
+ * hour (see src/lib/session-cache.ts) is taken as signed in without asking
+ * the database again, so an open dashboard doesn't keep it awake.
+ *
+ * Only for that check: it says nothing about who is signed in, and pages and
+ * actions keep using requireAdmin.
+ */
+export async function isSignedIn(): Promise<boolean> {
+  const token = (await cookies()).get(COOKIE)?.value;
+  if (!token) return false;
+  if (sessionCache().isTrusted(hashToken(token))) return true;
+  return (await getAdmin()) !== null;
+}
 
 /**
  * Use at the top of every admin page and action. The middleware only checks
@@ -96,8 +116,10 @@ export async function destroySession(): Promise<void> {
   const token = store.get(COOKIE)?.value;
 
   if (token) {
+    const tokenHash = hashToken(token);
+    sessionCache().forget(tokenHash);
     // deleteMany, not delete: an unknown token must not throw.
-    await db.session.deleteMany({ where: { tokenHash: hashToken(token) } });
+    await db.session.deleteMany({ where: { tokenHash } });
   }
   store.delete(COOKIE);
 }

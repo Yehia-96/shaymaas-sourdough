@@ -9,8 +9,17 @@ import type { QueueRow } from "@/lib/admin";
  */
 
 const GRID =
-  "grid grid-cols-[88px_1.1fr_1.5fr_130px_110px_190px] items-center gap-4 " +
-  "max-lg:grid-cols-[80px_1fr_110px_150px] max-md:grid-cols-1 max-md:gap-2";
+  "grid grid-cols-[88px_1.1fr_1.5fr_130px_100px_260px] items-center gap-4 " +
+  "max-lg:grid-cols-[80px_1fr_110px_100px] max-md:grid-cols-1 max-md:gap-2";
+
+const QUICK_ACTION =
+  "rounded-full border border-line-strong px-[14px] py-[7px] text-[13px] text-body no-underline transition-colors " +
+  "hover:border-accent hover:text-accent hover:no-underline max-md:min-h-11";
+
+/** Opens the order or request: where the full number, the WhatsApp message and every action live. */
+const OPEN =
+  "inline-flex items-center rounded-full bg-dark px-4 py-[7px] text-[13px] font-medium text-page no-underline " +
+  "transition-colors hover:bg-dark-hover hover:no-underline max-md:min-h-11";
 
 function StatusPill({ children, tone }: { children: React.ReactNode; tone: "new" | "done" | "muted" }) {
   const styles = {
@@ -60,8 +69,8 @@ export function QueueTable({ rows }: { rows: QueueRow[] }) {
 
       {rows.map((row) => (
         <div key={`${row.kind}-${row.id}`} className={`${GRID} border-t border-line-soft px-6 py-[18px]`}>
-          {/* The reference is the way into the detail view, where the full
-              phone number and the WhatsApp button live. */}
+          {/* The reference opens the detail view too, as does the Open
+              button at the end of the row. */}
           <Link
             href={row.kind === "order" ? `/admin/orders/${row.id}` : `/admin/custom/${row.id}`}
             className="font-mono text-sm text-muted no-underline hover:text-accent hover:underline"
@@ -89,7 +98,7 @@ export function QueueTable({ rows }: { rows: QueueRow[] }) {
             )}
           </span>
 
-          <div className="flex items-center justify-end gap-2 max-md:justify-start">
+          <div className="flex flex-wrap items-center justify-end gap-2 max-lg:col-span-full max-md:justify-start">
             {row.kind === "order" ? (
               <>
                 <StatusPill tone={ORDER_TONE[row.status] ?? "muted"}>
@@ -97,16 +106,12 @@ export function QueueTable({ rows }: { rows: QueueRow[] }) {
                 </StatusPill>
                 {/* Kept from the design: confirming in one click from the list
                     is the fast path once she's already agreed it on WhatsApp.
-                    The reference links through to the order for everything
-                    else. */}
+                    Everything else is on the order's own page. */}
                 {row.status === "new" && (
                   <form action={setOrderStatus}>
                     <input type="hidden" name="orderId" value={row.id} />
                     <input type="hidden" name="status" value="confirmed" />
-                    <button
-                      type="submit"
-                      className="rounded-full border border-line-strong px-[14px] py-[7px] text-[13px] text-body transition-colors hover:border-accent hover:text-accent"
-                    >
+                    <button type="submit" className={QUICK_ACTION}>
                       Confirm
                     </button>
                   </form>
@@ -115,25 +120,22 @@ export function QueueTable({ rows }: { rows: QueueRow[] }) {
                   <form action={setOrderStatus}>
                     <input type="hidden" name="orderId" value={row.id} />
                     <input type="hidden" name="status" value="baked" />
-                    <button
-                      type="submit"
-                      className="rounded-full border border-line-strong px-[14px] py-[7px] text-[13px] text-body transition-colors hover:border-accent hover:text-accent"
-                    >
+                    <button type="submit" className={QUICK_ACTION}>
                       Mark baked
                     </button>
                   </form>
                 )}
+                <Link href={`/admin/orders/${row.id}`} className={OPEN} aria-label={`Open order ${row.reference}`}>
+                  Open
+                </Link>
               </>
             ) : (
               <>
                 <StatusPill tone={row.status === "new" ? "new" : "done"}>
                   {row.status === "new" ? "New" : row.status}
                 </StatusPill>
-                <Link
-                  href={`/admin/custom/${row.id}`}
-                  className="rounded-full border border-line-strong px-[14px] py-[7px] text-[13px] text-body no-underline transition-colors hover:border-accent hover:text-accent hover:no-underline"
-                >
-                  Reply
+                <Link href={`/admin/custom/${row.id}`} className={OPEN} aria-label={`Open custom request ${row.reference}`}>
+                  Open
                 </Link>
               </>
             )}

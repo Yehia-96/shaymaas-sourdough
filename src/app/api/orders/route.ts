@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { Prisma } from "@prisma/client";
 import { db } from "@/lib/db";
 import { orderInput, fieldErrors } from "@/lib/validation";
@@ -6,7 +6,9 @@ import { priceOrder, UnavailableVariantsError } from "@/lib/pricing";
 import { getSettings } from "@/lib/settings";
 import { checkWantedDate, dateOnly, earliestWantedDate } from "@/lib/dates";
 import { rateLimit, clientIp, LIMITS } from "@/lib/rate-limit";
-import { getNotifier, orderNotification } from "@/lib/notify";
+import { orderNotification } from "@/lib/notify";
+import { announce } from "@/lib/announce";
+import { orderAlert } from "@/lib/alerts";
 import { orderReference, variantName, SIZE_LABEL } from "@/lib/format";
 
 /** Order requests are never cached. */
@@ -104,6 +106,7 @@ export async function POST(request: Request) {
   if (recent) return existing(recent.orderNumber, recent.totalEgp, recent.status);
 
   const orderSelect = {
+    id: true,
     orderNumber: true,
     totalEgp: true,
     status: true,
@@ -152,22 +155,34 @@ export async function POST(request: Request) {
     throw error;
   }
 
-  // Fire and forget — the request is committed, and a notifier outage must not
-  // turn into a customer-facing error.
-  void getNotifier().send(
-    orderNotification({
-      orderNumber: order.orderNumber,
-      customerName: input.customerName,
-      customerPhone: input.customerPhone,
-      wantedDate: input.wantedDate,
-      slicing: input.slicing,
-      notes: input.notes,
-      totalEgp: order.totalEgp,
-      lines: order.items.map(
-        (i) =>
-          `${i.quantity}× ${variantName(i.variant.product, i.variant.size, "en")} (${SIZE_LABEL[i.variant.size].en})`,
-      ),
-    }),
+  // After the customer has their answer: the order is saved, and an alert
+  // that's slow or fails must not hold up or fail their request.
+  const placed = order;
+  after(() =>
+    announce(
+      { kind: "order", id: placed.id, number: placed.orderNumber, name: input.customerName, totalEgp: placed.totalEgp },
+      orderAlert({
+        id: placed.id,
+        orderNumber: placed.orderNumber,
+        customerName: input.customerName,
+        totalEgp: placed.totalEgp,
+        wantedDate: dateOnly(input.wantedDate),
+        items: placed.items.map((i) => ({ quantity: i.quantity, name: i.variant.product.nameEn, size: i.variant.size })),
+      }),
+      orderNotification({
+        orderNumber: placed.orderNumber,
+        customerName: input.customerName,
+        customerPhone: input.customerPhone,
+        wantedDate: input.wantedDate,
+        slicing: input.slicing,
+        notes: input.notes,
+        totalEgp: placed.totalEgp,
+        lines: placed.items.map(
+          (i) =>
+            `${i.quantity}× ${variantName(i.variant.product, i.variant.size, "en")} (${SIZE_LABEL[i.variant.size].en})`,
+        ),
+      }),
+    ),
   );
 
   return NextResponse.json(

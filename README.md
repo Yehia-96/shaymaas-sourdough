@@ -2,7 +2,8 @@
 
 Bilingual (EN/AR) bakery site with an order-request backend. Customers browse
 the range, build a basket and submit a request; nothing is charged online. The
-baker confirms on WhatsApp and works from a bake sheet.
+baker gets an alert when a request comes in, confirms it on WhatsApp with the
+message already written, and works from a bake sheet.
 
 **Stack:** Next.js 15 (App Router) · TypeScript · PostgreSQL · Prisma · Tailwind v4
 **Requires:** Node ≥ 20.9 (developed against 24 LTS)
@@ -42,19 +43,18 @@ login) can't undo prices, copy or photos edited at `/admin/products`.
 | `npm run db:seed` | Add the starting loaves (if missing), settings and admin login |
 | `npm run db:studio` | Browse the data |
 | `npm run db:clear-requests` | Delete all orders/requests/messages and reset references (keeps catalogue) |
-| `npm run test:unit` | Unit tests for the pure rules: product form, photo processing, social links, basket refresh, deleting a loaf, the database address Prisma's commands use, and that the admin never relies on the browser's own pop-ups (no server or database) |
+| `npm run test:unit` | Unit tests for the pure rules: product form, photo processing, social links, basket refresh, deleting a loaf, WhatsApp message wording and the InstaPay link, new-order alerts and the alerts service worker, live updates, sign-in checks, the money page's dates and sums, the database address Prisma's commands use, and that the admin never relies on the browser's own pop-ups (no server or database) |
 | `npm run test:api` | 47 integration tests against a running server (writes rows — scratch DB only) |
-| `npm run test:auth` | 60 admin-auth tests, mostly negative (none store anything); needs `ADMIN_EMAIL` + `ADMIN_PASSWORD`. With `ALLOW_WRITES=1`, against a server and scratch database on this machine, 4 more add a hidden test loaf with a photo and delete it again |
+| `npm run test:auth` | 101 admin-auth tests, mostly negative (none store anything); needs `ADMIN_EMAIL` + `ADMIN_PASSWORD`. With `ALLOW_WRITES=1`, against a server and scratch database on this machine, 8 more add and delete a hidden test loaf with a photo, change a message's wording and put it back, and turn alerts on and off for a made-up device |
 
 > `test:auth` skips one check against `next dev`: the dev server embeds
 > server-side data in the RSC payload that a production build never emits, so
 > "does the dashboard leak phone numbers" is only meaningful against
 > `npm run build && npm start`. Run it there before shipping.
 
-**Deploying:** see [DEPLOY.md](DEPLOY.md) — a free Oracle Cloud VM + Neon +
-Cloudflare, via Docker and Caddy. Migrations are baselined (`0_init` is
-recorded as applied against the current database), so releases run
-`prisma migrate deploy` rather than `db push`.
+**Deploying:** see [DEPLOY.md](DEPLOY.md) — Render + Neon, via Docker.
+Migrations are baselined (`0_init` is recorded as applied against the current
+database), so releases run `prisma migrate deploy` rather than `db push`.
 
 ---
 
@@ -84,11 +84,32 @@ per-field validation, honeypots and duplicate suppression.
 has the four stat cards, the All / New / Confirmed tabs, the combined queue of
 orders *and* custom requests, and a bake sheet that aggregates confirmed orders
 for the next bake day. Confirming an order, marking it baked, and pricing a
-custom request all work.
+custom request all work. A menu at the top of every admin page leads to
+Orders, Money, Products and Settings.
 
-Clicking a reference opens the detail view — `/admin/orders/[id]` or
-`/admin/custom/[id]` — which is the only place a full phone number appears and
-the only way to reach a customer.
+**New requests appear without a refresh.** While the dashboard is on screen it
+checks for arrivals every 15 seconds. A new order or custom request drops into
+the queue with a banner that opens it, and a chime that can be turned off.
+Each phone or computer can also turn on **alerts** from the dashboard. These
+arrive with the site closed, and tapping one opens the order. On an iPhone or
+iPad the site has to be added to the Home Screen first (Share → Add to Home
+Screen) and opened from that icon, because Apple only allows alerts from there.
+
+Every row in the queue has an **Open** button (the reference works too) that
+leads to the detail view — `/admin/orders/[id]` or `/admin/custom/[id]` — the
+only place a full phone number appears and the only way to reach a customer.
+
+**WhatsApp messages** at `/admin/settings/messages`: the wording of the message
+for each order status, in English and Arabic, and the first line of a chat a
+customer starts from the site. Blanks such as `{name}`, `{total}`, `{payment}`
+and `{instapay_link}` are filled in from the order. A misspelt blank is caught
+before saving, and any message can go back to its original wording.
+
+**Money** at `/admin/money`: what came in over any dates (this month, last
+month, the last 3 months, this year, or a start and end date). It shows the
+total, a chart by bake day (by month for longer ranges) with the same figures
+as a table, and what each loaf brought in. New orders that haven't been paid
+yet are shown apart from the total.
 
 **Products** at `/admin/products`: the baker changes prices, takes a size off
 sale, hides or shows a loaf, edits the English and Arabic names, descriptions
@@ -99,9 +120,10 @@ Deletes are confirmed in the page itself, not with the browser's own pop-up,
 which some browsers (in-app ones on phones especially) silently answer
 "Cancel".
 
-**Settings** at `/admin/settings`, including the WhatsApp number and the
-Instagram, Facebook, TikTok and YouTube profiles shown in the footer and on the
-contact page.
+**Settings** at `/admin/settings`, including the WhatsApp number, where
+customers send money (wallet number, InstaPay address and InstaPay payment
+link), and the Instagram, Facebook, TikTok and YouTube profiles shown in the
+footer and on the contact page.
 
 Seed an account with `SEED_ADMIN_EMAIL` and `SEED_ADMIN_PASSWORD` in `.env`,
 then `npm run db:seed`.
@@ -114,12 +136,12 @@ then `npm run db:seed`.
 prisma/schema.prisma     domain model, with v2 delivery notes
 prisma/seed.ts           starting products + prices, transcribed from the printed list
 src/app/(site)/          customer routes + their chrome (group, not a URL segment)
-src/app/admin/           dashboard, order + custom request detail, products, settings, login
-src/app/api/             public endpoints and admin login/logout
+src/app/admin/           dashboard, order + custom request detail, products, settings, messages, money, alerts, login
+src/app/api/             public endpoints, admin login/logout, and the dashboard's live-update check (api/admin/pulse)
 src/app/api/product-photos/  admin photo uploads (outside the middleware on purpose)
 src/app/media/           photos uploaded in the admin, served from the database
 src/components/basket/   client-side basket (localStorage)
-src/components/admin/    login form, queue table, product + photo editors, delete confirmations, settings form
+src/components/admin/    login form, menu, queue table, live updates, alerts panel, product + photo editors, delete confirmations, settings + message forms, money charts
 src/components/forms/    contact + custom order forms, shared submit hook
 src/components/order/    checkout — lines, details form, summary, confirmation
 src/components/product/  product page — gallery, size/slicing/quantity picker
@@ -134,6 +156,15 @@ src/lib/database-url.ts  gives Prisma's own commands Neon's direct connection, n
 src/lib/socials.ts       turns a pasted profile link or @username into a safe link
 src/lib/basket-sync.ts   refreshes a stored basket against the live catalogue
 src/lib/features.ts      flags for things hidden but not deleted (slicing)
+src/lib/message-templates.ts  the WhatsApp wording, its blanks, and the checks on edited wording
+src/lib/payment.ts       turns a pasted InstaPay payment link into a safe https:// one
+src/lib/alerts.ts        what a new-order alert says, which push services may receive one, the cap on bursts
+src/lib/push.ts          sends alerts (Web Push) and keeps the list of devices that get them
+src/lib/pulse.ts         recent arrivals, kept in memory for the dashboard's live updates
+src/lib/session-cache.ts admin sessions checked in the last hour, so those updates don't wake the database
+src/lib/announce.ts      tells the dashboard, every device with alerts on, and the log about a new request
+src/lib/money.ts         the money page's date ranges and sums (money-data.ts loads its orders)
+public/admin-sw.js       the admin's service worker: shows an alert and opens the order when it's tapped
 src/middleware.ts        first gate on /admin (presence check only)
 tests/                   api + admin-auth integration tests (server-actions.mjs calls Server Actions as a page does); tests/unit for the pure rules
 design/                  the client's originals + the handoff bundle
@@ -191,7 +222,8 @@ as `+201XXXXXXXXX`. See `src/lib/phone.ts`.
 
 **Settings are edited at `/admin/settings`** — lead time, minimum order, bake
 days, cut-off, payment destinations, WhatsApp number, socials, city, and the
-accent colour. No database client needed.
+accent colour — and the WhatsApp wording at `/admin/settings/messages`. No
+database client needed.
 
 **The catalogue is edited at `/admin/products`, and the database is the source
 of truth.** The seed only creates the starting loaves, so it can be re-run
@@ -240,11 +272,21 @@ order's status (asking for payment, acknowledging the transfer, or saying it's
 ready) and is written in `Order.locale`, so someone who ordered in Arabic gets
 Arabic. See `src/lib/whatsapp.ts`.
 
+The wording is the baker's to change, at `/admin/settings/messages`. It's
+stored in `SiteSettings.messageTemplates`, only for the boxes that differ from
+the original, so improving the original wording in
+`src/lib/message-templates.ts` still reaches every message nobody has edited.
+Edited wording is checked before it's saved: a blank that doesn't exist (a
+typo such as `{nmae}`) is refused rather than sent to a customer as written.
+
 **Payment comes before confirmation.** The message for a new order asks the
 customer to transfer the total by mobile wallet or InstaPay and send a
 screenshot; Shaymaa marks it confirmed once the money lands. The destinations
-come from `walletNumber` and `instapayHandle` in settings, and only the ones
-actually filled in are listed. If neither is set, the message still reads
+come from `walletNumber`, `instapayHandle` and `instapayLink` in settings, and
+only the ones actually filled in are listed. The link is a payment link made in
+the InstaPay app, which the customer can tap to pay. Because customers tap it,
+only a plain `https://` web address is accepted: no other kind of link, and
+nothing with a username or password in it (`src/lib/payment.ts`). If neither is set, the message still reads
 sensibly ("by wallet or InstaPay") and the dashboard shows a warning linking to
 settings — a vague message she can edit beats an invented account number.
 
@@ -258,6 +300,35 @@ reference number is just something to quote on WhatsApp. That's the v1 scope
 from the handoff, but it does mean the loop depends entirely on Shaymaa
 messaging people. A read-only status link (`/request/<token>`, no login) is the
 cheap way to soften that if it becomes a problem.
+
+**The dashboard's live updates don't wake the database.** The check is
+`GET /api/admin/pulse`, made every 15 seconds and only while the dashboard is
+on screen. Recent arrivals are kept in the server's memory (`src/lib/pulse.ts`),
+and a session checked against the database in the last hour is trusted for
+this one route (`src/lib/session-cache.ts`), so an open dashboard doesn't use
+up Neon's compute hours. After a restart the memory is empty; the page notices
+and refreshes once. Signing out stops the updates at once. A session removed
+any other way (the password-reset script) can keep receiving them for up to an
+hour, unless the site restarts.
+
+**Alerts use Web Push, with no outside account.** The site makes its own key
+pair the first time it's needed and keeps it in the database (`PushKeys`).
+Each device with alerts on is a `PushSubscription` row, removed when its push
+service reports it gone. A subscription may only point at the push services
+browsers really use (Google, Mozilla, Apple, Microsoft), because the server
+sends a request to that address for every new order. Alerts go out after the
+customer has their answer, so a slow or failed alert never affects an order.
+A burst sends at most ten alerts in any ten minutes, then one "lots of new
+orders" alert, then nothing until the ten minutes have room again, so a flood
+of junk orders can't buzz the phone without end. The dashboard still lists
+every order. See `src/lib/push.ts` and `public/admin-sw.js`.
+
+**The money page counts what has been paid.** An order counts once it's
+confirmed, baked or collected, on its bake day, at the total it was ordered
+at. An accepted custom request counts at its quote, on the date it's needed.
+Cancelled orders are left out, and new ones are shown apart as waiting for
+payment. A range can be up to three years long; up to 31 days, the chart shows
+each bake day, and beyond that, each month. See `src/lib/money.ts`.
 
 **The customer chrome is scoped to a `(site)` route group.** The nav, basket
 and sticky order bar live in `src/app/(site)/layout.tsx`, not the root layout,
@@ -299,8 +370,8 @@ takes the same time. No account enumeration by response or by clock.
 
 **Order references are banded.** Orders count from 1001, custom requests from
 5001. Both appear in the same admin queue with the same `#nnnn` style but need
-different actions ("Confirm" vs "Reply"), so a reference says which it is on
-sight. The seed sets both starting values.
+different handling (an order is confirmed once it's paid; a custom request
+needs a quote first), so a reference says which it is on sight. The seed sets both starting values.
 
 **Slicing is one value per order, shared between two screens.** The design puts
 slicing pills on the product page *and* a slicing select on the checkout, but
@@ -341,13 +412,16 @@ Carried over from the handoff, plus what building it surfaced:
       in `SiteSettings.accentColor` — no deploy needed.
 - [ ] **Answer the `[TBC]`s at `/admin/settings`**: bake days, order cut-off,
       minimum order, payment note, WhatsApp number, city/area — and the wallet
-      number / InstaPay address, without which the confirmation message can't
-      tell customers where to send money. Check the social profiles there too:
+      number / InstaPay address / InstaPay payment link, without which the
+      confirmation message can't tell customers where to send money. Check the social profiles there too:
       Instagram and Facebook start as `@shaymaas.sourdough`, taken from the
       design handoff, and Facebook in particular may live at a different
       address.
-- [ ] **Wire the notifier.** `NOTIFY_WEBHOOK_URL` unset just logs to the
-      console. See `src/lib/notify.ts`.
+- [ ] **Turn on new-order alerts** on the phone that should get them: open
+      `/admin` there (on an iPhone, from the Home Screen icon), tap **Turn on
+      alerts for this device**, then **Send a test alert**. The older
+      `NOTIFY_WEBHOOK_URL` hook (`src/lib/notify.ts`) isn't needed for this and
+      can stay unset; unset, it only writes new orders to the log.
 - [ ] **Mobile design.** Never designed; the CSS has holding rules only. The
       checkout and steppers were checked at 375px (no horizontal scroll, 44px
       tap targets) but the footer link row still sits under 44px, and the

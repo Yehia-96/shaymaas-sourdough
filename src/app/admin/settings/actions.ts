@@ -6,6 +6,7 @@ import { db } from "@/lib/db";
 import { requireAdmin } from "@/lib/auth";
 import { normaliseEgyptianMobile } from "@/lib/phone";
 import { parseSocialProfile, type SocialPlatform } from "@/lib/socials";
+import { parseInstapayLink } from "@/lib/payment";
 import { fieldErrors } from "@/lib/validation";
 import { describeError } from "@/lib/errors";
 
@@ -42,6 +43,19 @@ const socialProfile = (platform: SocialPlatform) =>
       return parsed.value;
     });
 
+/** The InstaPay payment link: blank, or a full https link. */
+const instapayLink = z
+  .string()
+  .max(400, "That link is too long")
+  .transform((value, ctx) => {
+    const parsed = parseInstapayLink(value);
+    if (!parsed.ok) {
+      ctx.addIssue({ code: z.ZodIssueCode.custom, message: parsed.message });
+      return z.NEVER;
+    }
+    return parsed.value;
+  });
+
 const settingsInput = z.object({
   leadTimeHours: z.coerce
     .number()
@@ -57,6 +71,7 @@ const settingsInput = z.object({
 
   walletNumber: text,
   instapayHandle: text,
+  instapayLink,
   paymentNoteEn: longText,
   paymentNoteAr: longText,
 

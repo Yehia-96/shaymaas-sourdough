@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { db } from "@/lib/db";
 import { customRequestInput, fieldErrors } from "@/lib/validation";
 import { checkWantedDate, dateOnly, earliestWantedDate } from "@/lib/dates";
 import { getSettings } from "@/lib/settings";
 import { rateLimit, clientIp, LIMITS } from "@/lib/rate-limit";
-import { getNotifier } from "@/lib/notify";
+import { announce } from "@/lib/announce";
+import { customRequestAlert } from "@/lib/alerts";
 import { formatEgyptianMobile } from "@/lib/phone";
 
 export const dynamic = "force-dynamic";
@@ -63,19 +64,32 @@ export async function POST(request: Request) {
       message: input.message,
       locale: input.locale,
     },
-    select: { requestNumber: true, status: true },
+    select: { id: true, requestNumber: true, status: true },
   });
 
-  void getNotifier().send({
-    subject: `Custom request #${created.requestNumber} — ${input.name}`,
-    body: [
-      `Occasion:  ${input.occasion}`,
-      `Needed:    ${input.dateNeeded}`,
-      `WhatsApp:  ${formatEgyptianMobile(input.phone)}`,
-      ``,
-      input.message,
-    ].join("\n"),
-  });
+  // After the customer has their answer, as for orders.
+  after(() =>
+    announce(
+      { kind: "custom", id: created.id, number: created.requestNumber, name: input.name, totalEgp: null },
+      customRequestAlert({
+        id: created.id,
+        requestNumber: created.requestNumber,
+        name: input.name,
+        occasion: input.occasion,
+        dateNeeded: dateOnly(input.dateNeeded),
+      }),
+      {
+        subject: `Custom request #${created.requestNumber} — ${input.name}`,
+        body: [
+          `Occasion:  ${input.occasion}`,
+          `Needed:    ${input.dateNeeded}`,
+          `WhatsApp:  ${formatEgyptianMobile(input.phone)}`,
+          ``,
+          input.message,
+        ].join("\n"),
+      },
+    ),
+  );
 
   return NextResponse.json(
     { reference: `#${created.requestNumber}`, status: created.status },

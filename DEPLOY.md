@@ -51,7 +51,7 @@ It will then ask for the three values marked `sync: false`:
 |---|---|
 | `DATABASE_URL` | Your Neon pooled connection string, ending `?sslmode=require` |
 | `NEXT_PUBLIC_SITE_URL` | `https://shaymaas-sourdough.onrender.com` — adjust to the name Render assigns |
-| `NOTIFY_WEBHOOK_URL` | Leave blank. Unset means new orders are logged to the service log |
+| `NOTIFY_WEBHOOK_URL` | Leave blank. Unset means new orders are logged to the service log. Alerts on the baker's phone need nothing here: they're turned on from the dashboard (step 5) |
 
 > **Set `DATABASE_URL` before the first deploy.** The build prerenders the
 > homepage, the product pages and `/api/products`, so it reads the catalogue
@@ -156,10 +156,20 @@ curl -sI https://<your-service>.onrender.com/admin | head -3  # 307 → /admin/l
 ```
 
 Then sign in at `/admin/login`, go to `/admin/settings`, and fill in the
-**wallet number** and **InstaPay address**. Until you do, the WhatsApp
+**wallet number**, **InstaPay address** and, if you have one, the **InstaPay
+payment link** (made in the InstaPay app). Until you do, the WhatsApp
 confirmation message can't tell customers where to send money — the dashboard
 shows a warning saying so. On the same page, check the **WhatsApp number** and
-the **social media** links that appear in the footer.
+the **social media** links that appear in the footer. The wording of each
+WhatsApp message is under **WhatsApp messages** on that page.
+
+Then turn on **new-order alerts** on each phone or computer that should get
+them. Open `/admin` on it, sign in, tap **Turn on alerts for this device**,
+allow notifications, then tap **Send a test alert**. On an iPhone or iPad,
+first open the site in Safari, tap Share → **Add to Home Screen**, and open it
+from the new icon: Apple only allows alerts for sites added that way (iOS 16.4
+or later). Every device with alerts on is listed on the dashboard, where any of
+them can be removed.
 
 Prices, photos and descriptions are at `/admin/products`. Photos uploaded there
 are stored in the database, so they survive redeploys. Add a photo to one loaf
@@ -232,6 +242,12 @@ The release that added product editing brings one such migration
 two new social-link columns). It only adds things, and the build applies it;
 there's nothing to run by hand.
 
+The release that added editable messages, alerts and the money page brings
+another (`20261216120000_admin_messages_and_alerts`: two settings columns, for
+the InstaPay payment link and the message wording, both with defaults, plus
+tables for the devices that get alerts and the site's alert keys). It also only
+adds things.
+
 ---
 
 ## Things that will bite you
@@ -239,7 +255,14 @@ there's nothing to run by hand.
 **Don't scale past one instance.** The rate limiters are per-process, so two
 instances mean double every limit, including admin login brute-force
 protection. If you ever need to scale, replace `src/lib/rate-limit.ts` with
-Redis first — the module is deliberately small.
+Redis first — the module is deliberately small. The dashboard's live updates
+are also kept in process memory (`src/lib/pulse.ts`), so a second instance
+would miss orders that arrive at the first, and so would the cap on alerts.
+
+**A build can fail in `next/font` for no fault of yours.** The build downloads
+the site's fonts from Google Fonts. If Google sends a bad answer, the build
+stops in `next/font` with `Cannot read properties of null (reading '1')`. The
+running site is untouched; deploy again (Manual Deploy → Deploy latest commit).
 
 **Don't health-check a database route.** `render.yaml` points at
 `/robots.txt` on purpose. Pointing uptime monitoring at `/order` or

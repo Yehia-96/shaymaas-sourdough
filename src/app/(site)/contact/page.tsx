@@ -3,6 +3,7 @@ import { getSettings, isTbc } from "@/lib/settings";
 import { formatEgyptianMobile } from "@/lib/phone";
 import { socialLinks } from "@/lib/socials";
 import { whatsappLink } from "@/lib/whatsapp";
+import { withDefaults } from "@/lib/message-templates";
 import { ContactForm } from "@/components/forms/ContactForm";
 
 /**
@@ -54,10 +55,7 @@ export default async function ContactPage() {
                 <a
                   // wa.me with a prefilled message: the way customers will
                   // actually get in touch, and it costs nothing to support.
-                  href={whatsappLink(
-                    settings.whatsappNumber,
-                    "Hi Shaymaa! I'd like to ask about your sourdough.",
-                  )}
+                  href={whatsappLink(settings.whatsappNumber, withDefaults(settings.messageTemplates).greeting)}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="text-body"

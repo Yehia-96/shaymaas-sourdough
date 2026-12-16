@@ -266,7 +266,8 @@ model AdminUser {
   role         AdminRole @default(owner)
   lastLoginAt  DateTime?
 
-  sessions Session[]
+  sessions          Session[]
+  pushSubscriptions PushSubscription[]
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
@@ -311,6 +312,10 @@ model SiteSettings {
   // Either can be left blank; the message only lists the ones that are set.
   walletNumber    String @default("")
   instapayHandle  String @default("")
+  // A payment link made in the InstaPay app (https://ipn.eg/...), listed with
+  // the payment details so a customer can pay with one tap. Checked by
+  // src/lib/payment.ts.
+  instapayLink    String @default("")
   whatsappNumber  String @default("")
   // Social profiles, each stored as the part of the link that identifies the
   // account (usually the bare username) and blank when not used. Parsed and
@@ -326,5 +331,45 @@ model SiteSettings {
   // olive-gold #8a6b3d. Exposed here so it can be flipped without a deploy.
   accentColor String @default("#b4643c")
 
+  // The WhatsApp messages' wording where Shaymaa has changed it, keyed like
+  // "confirmed.en". A message that isn't here uses its default in
+  // src/lib/message-templates.ts, so improving a default still reaches every
+  // message that hasn't been changed.
+  messageTemplates Json @default("{}")
+
   updatedAt DateTime @updatedAt
+}
+
+/// A phone or computer that gets an alert when an order comes in: the
+/// browser's Web Push subscription. The browser maker's push service (Google,
+/// Apple, Mozilla or Microsoft) passes each alert on to the device.
+model PushSubscription {
+  id String @id @default(cuid())
+
+  /// Where to send this device's alerts. Unique, so a browser turning alerts
+  /// on again replaces its old row rather than getting each alert twice.
+  endpoint String @unique
+  /// The browser's keys for encrypting what's sent to it.
+  p256dh   String
+  auth     String
+
+  /// What the device is, for the list on the dashboard ("iPhone", "Windows").
+  label String @default("")
+
+  adminUserId String
+  admin       AdminUser @relation(fields: [adminUserId], references: [id], onDelete: Cascade)
+
+  createdAt DateTime @default(now())
+
+  @@index([adminUserId])
+}
+
+/// The site's own key pair for signing alerts (VAPID), made the first time
+/// alerts are turned on so there's nothing to configure. Browsers only accept
+/// alerts signed with the key they subscribed with, so it is never replaced.
+model PushKeys {
+  id         String   @id @default("singleton")
+  publicKey  String
+  privateKey String
+  createdAt  DateTime @default(now())
 }

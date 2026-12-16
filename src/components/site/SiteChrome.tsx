@@ -2,6 +2,7 @@ import { getSettings, isTbc } from "@/lib/settings";
 import { getProducts, primaryImage } from "@/lib/products";
 import { socialLinks } from "@/lib/socials";
 import { whatsappLink } from "@/lib/whatsapp";
+import { withDefaults } from "@/lib/message-templates";
 import { BasketProvider, type CatalogueVariant } from "@/components/basket/BasketProvider";
 import { Header } from "./Header";
 import { Footer } from "./Footer";
@@ -14,9 +15,6 @@ import { StickyOrderBar } from "./StickyOrderBar";
  * needs it too — an unmatched URL is handled above the `(site)` group, so it
  * can't inherit that group's layout.
  */
-
-/** Opening line for a chat started from the site. */
-const WHATSAPP_GREETING = "Hi Shaymaa! I'd like to ask about your sourdough.";
 
 export async function SiteChrome({ children }: { children: React.ReactNode }) {
   const [settings, products] = await Promise.all([getSettings(), getProducts()]);
@@ -38,7 +36,7 @@ export async function SiteChrome({ children }: { children: React.ReactNode }) {
 
   const whatsappUrl = isTbc(settings.whatsappNumber)
     ? null
-    : whatsappLink(settings.whatsappNumber, WHATSAPP_GREETING);
+    : whatsappLink(settings.whatsappNumber, withDefaults(settings.messageTemplates).greeting);
 
   return (
     <BasketProvider catalogue={catalogue}>

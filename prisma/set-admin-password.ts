@@ -80,6 +80,13 @@ async function main() {
       ? `${count} existing session${count === 1 ? "" : "s"} signed out.`
       : "No active sessions to sign out.",
   );
+  // The live site trusts a session it checked within the hour for its "anything
+  // new?" updates (src/lib/session-cache.ts), so those can carry on that long.
+  if (count > 0) {
+    console.log(
+      "An open dashboard can keep getting new-order updates for up to an hour. Restart the site to stop them at once.",
+    );
+  }
 }
 
 main()
